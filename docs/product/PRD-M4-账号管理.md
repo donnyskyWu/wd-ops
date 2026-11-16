@@ -3,8 +3,8 @@
 > **业务域**：M4 账号管理
 > **功能模块**：公司 + 实名人 + 手机 + 手机卡 + 平台账号 + 个人账号 + 三方关联
 > **详细设计章节**：5.16、5.17、5.18、5.19、5.20、5.21、5.22
-> **版本**：v1.2 | 2026-06-15
-> **状态**：Draft
+> **版本**：v1.5 | 2026-10-03
+> **状态**：Draft（实现同步修订）
 > **🔴 关键模块**（关联属性集中地）
 > **全局规范**：[`docs/engineering/GLOBAL-CONVENTIONS.md`](./../engineering/GLOBAL-CONVENTIONS.md)
 
@@ -193,6 +193,11 @@
 
 #### 4.2.5 验收标准
 
+**AC-M4-002-0**（实名人列表分页与脱敏）
+- Given 实名人 ≥ 11 条
+- When GET `/admin-api/ops/realname/list?pageNo=2&pageSize=10`
+- Then 返回第二页；每条仅含 `idCardMasked` / `phoneMasked`，无明文证件号/手机号
+
 **AC-M4-002-1**（实名人 CRUD）
 - Given 系统管理员
 - When 创建实名人
@@ -327,6 +332,8 @@
 
 统一管理各平台账号。**所有关联属性必须用选择器**。
 
+**列表筛选（与 API 对齐）**：分页列表 query 为 `platformType`、`accountName`、`companyId`、`realnameId`、`status`（见 API-M4 §5.1）。**Spec 历史**「列表按 `ipGroupId` / `accountType` 服务端筛选」当前 **未实现**；IP 组/账号类型在表单 CRUD 中仍必填/可选（见下表）。
+
 #### 4.5.2 数据项（🔴 重点）
 
 | 字段 | 控件 | 字典/实体 | 强关联 |
@@ -364,6 +371,22 @@
 **条件表单**：`qualification_type=ENTERPRISE` → 必填 `company_id`；`PERSONAL` → 展示实名人相关项、隐藏企业主体。
 
 **续费认证记录**（子表 `oa_wechat_official_cert_renewal`）：续费时间、续费人（UserSelect）、续费金额（默认 300）；详情页表格 CRUD。
+
+#### 4.5.2b 抖音 / 快手扩展（ADR-078 · 已实现）
+
+| 字段 | 控件 | 说明 |
+|------|------|------|
+| `holder_user_id` | `<UserSelect />` | **持有人**（Football 用户 · V205）；与 Excel「持有人」同语义 |
+| `operator_user_id` | `<UserSelect />` | **运营人**（V206） |
+| `realname_id` | `<RealNameSelect />` | 合规实名人档案；可与持有人姓名并行建链 |
+| `short_video_status` / `live_status` | `<Input />` | Excel 原文，非字典枚举 |
+| `password_encrypted` | 密码框 | 列表 `hasPassword`；表单留空表示不改 |
+| `ip_group_id` | `<IpGroupTreeSelect />` | 0928 导入「分配小组」 |
+
+**AC-M4-005-13**（抖音/快手字段持久化）  
+Given `platformType=DOUYIN`  
+When 保存 `holderUserId` + `operatorUserId` + 双状态 + 密码  
+Then DB `oa_account` 对应列写入；详情回显 enrich 姓名；密码不明文返回。
 
 #### 4.5.3 业务规则
 
@@ -536,6 +559,54 @@
 
 ---
 
+## 4.9 OPS 页面清单与页级锚点（UX v1.4 · 2026-10-03）
+
+> 路由 SSOT：[`OPS-MENU-ROUTE-INDEX.md`](../delivery/OPS-MENU-ROUTE-INDEX.md) · 字段/弹窗 SSOT：**UX-M4** §3–§9。  
+> HTTP：`/admin-api/ops/internal/**`（[`API-M4-账号管理.md`](../engineering/API-M4-账号管理.md) §0）。
+
+| 页面 ID | 名称 | Football 路由 / 入口 | FR | PRD 锚点类型 |
+|---------|------|----------------------|-----|--------------|
+| P-M4-001 | 公司管理 | `/ops/internal/company` | FR-M4-001 | 可测 AC |
+| P-M4-002 | 公司详情抽屉 | 列表 [详情] | FR-M4-001 | 可测 AC · 字段 **UX SSOT** §3.1 |
+| P-M4-003 | 实名人 | `/ops/internal/realname` | FR-M4-002 | 可测 AC（§4.2 · AC-M4-002-0） |
+| P-M4-004 | 实名人+中介人抽屉 | 列表 [详情] | FR-M4-002 | 可测 AC · 字段 **UX SSOT** §4.1 |
+| P-M4-005 | 手机 | `/ops/internal/phone` | FR-M4-003 | 可测 AC（§4.3） |
+| P-M4-006 | 手机卡 | `/ops/internal/simcard` | FR-M4-004 | 可测 AC（§4.4） |
+| P-M4-007 | 跨平台账号侧滑 | 手机卡「关联账号数」 | FR-M4-004 | 可测 AC · **AC-M4-004-2** |
+| P-M4-008 | 平台账号 | `/ops/internal/internal-account` | FR-M4-005 | 可测 AC（§4.5 · ADR-078） |
+| P-M4-009 | 账号详情/替换抽屉 | Tab+行 [详情]/[替换] | FR-M4-005 | 可测 AC · 字段 **UX SSOT** §7 |
+| P-M4-010 | 个人账号 | `/ops/internal/personal-account` | FR-M4-006 | **Spec-only stub**（ADR-060 · 无 Vue） |
+| P-M4-011 | 三方关联 | `/ops/internal/triple-rel` | FR-M4-007 | **Spec-only stub**（ADR-060 · 无 Vue） |
+
+**AC-M4-P001**（P-M4-001 公司列表）
+- Given `oa:company:list`
+- When 打开 `/ops/internal/company` 并 [新增公司]
+- Then `GET /admin-api/ops/internal/company/page`；公众号容量字段校验与 **AC-M4-001-*** 一致（UX §3）
+
+**AC-M4-P002**（P-M4-002 公司抽屉）
+- When 点击行 [详情]
+- Then 480px 抽屉展示主体信息与公众号容量子表；编辑提交 `PUT .../company/update`（控件字段见 UX §3.1，**不在此重复**）
+
+**AC-M4-P004**（P-M4-004 实名人抽屉）
+- When 打开实名人 [详情]
+- Then 抽屉含中介人子表 CRUD；身份证/手机脱敏展示（**AC-M4-002-0** · UX §4.1）
+
+**AC-M4-P009**（P-M4-009 平台账号抽屉）
+- When 在抖音/快手 Tab 打开 [详情] 或 [替换实名人]
+- Then 抽屉展示 ADR-078 双状态与 `holderUserId`/`operatorUserId`；替换走 confirm + 专用 API（UX §7 · §7.3b）
+
+**AC-M4-P010**（P-M4-010 个人账号 · stub）
+- Given Phase 1 Gate
+- When 访问 `/ops/internal/personal-account`
+- Then **不**作为 P0 现网验收；Spec 契约见 UX §8 · API-M4 §6 **`/ops/internal/personal-account/**`**；实现归属 Phase 2（ADR-060）
+
+**AC-M4-P011**（P-M4-011 三方关联 · stub）
+- Given Phase 1 Gate
+- When 访问 `/ops/internal/triple-rel`
+- Then **不**作为 P0 现网验收；Spec 契约见 UX §9 · API-M4 §7；实现归属 Phase 2（ADR-060）
+
+---
+
 ## 5. 集成与数据
 
 ### 5.1 核心实体
@@ -607,6 +678,17 @@
 |------|------|--------|------|------|
 | OQ-M4-001 | 跨平台账号聚合是否要排除已注销账号？ | 产品 | 2026-06-15 | 待定 |
 | OQ-M4-002 | 中介人"佣金比例"是否需要审核流程？ | 产品/财务 | 2026-06-20 | 待定 |
+
+---
+
+## CHANGELOG
+
+| 日期 | 版本 | 说明 |
+|------|------|------|
+| 2026-06-15 | v1.2 | 公众号扩展、采集 Tab |
+| 2026-10-03 | v1.5 | §4.9 P-M4-001~011 页级锚点（含 stub Spec-only · 抽屉 UX SSOT） |
+| 2026-10-02 | v1.4 | 平台账号 list query 与 Controller 对齐；`ipGroupId` 列表筛选标为 Spec 历史 |
+| 2026-10-02 | v1.3 | ADR-078 抖音/快手字段 FR+AC；实名人列表分页脱敏 AC；持有人/运营人 vs 实名人语义 |
 
 ---
 

@@ -1,12 +1,22 @@
 # API-M2-内容生产 — AI 排版增量
 
-> **版本**：v1.2 | 2026-09-17  
+> **版本**：v1.1 | 2026-09-17 | 2026-10-02  
 > **状态**：Accepted（2026-09-08；v1.2 同步 FOOTBALL_AI 一键排版与 V204 预设）  
-> **Base Path**：`/admin-api/oa`（Gateway 前缀以环境为准；Football 单仓迁移后路径不变）  
+> **Base Path**：`/admin-api/ops`（Gateway 前缀以环境为准；Football 单仓迁移后路径不变）  
 > **关联 PRD**：[PRD-M2-AI排版增量](../product/PRD-M2-AI排版增量.md)  
 > **关联 ADR**：[ADR-028](../adr/ADR-028-M2-AI排版语义分段.md)
 
 ---
+
+
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新 Spec 与 `football-front` `src/api/ops/*.ts` 以 **`/ops/...`** 为准 |
+| **Controller 对照** | 本仓库未检出 `football-module-ops` 时，以 [`GAP-INVENTORY.md`](../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) + 2026-06 [`SPEC-VS-IMPL-报告-20260609.md`](../delivery/SPEC-VS-IMPL-报告-20260609.md) 为机械对照；**未复测**端点标 ⚠️ |
+| **Stub / Phase 2** | `/internal/**` 个人账号·三方关联 → [ADR-060](../adr/ADR-060-Phase2-stub-OOS-Accept.md) **Closed-Accept**（DeferredCutoverStub） |
 
 ## 1. 概述
 
@@ -23,7 +33,7 @@
 
 ## 2. 端点（AI 语义排版 · LLM）
 
-### 2.1 POST `/admin-api/oa/content/{id}/typeset/ai-semantic/preview`
+### 2.1 POST `/admin-api/ops/content/{id}/typeset/ai-semantic/preview`
 
 **权限**：`@PreAuthorize("@ss.hasPermission('oa:content:typeset')")`
 
@@ -138,7 +148,7 @@
 
 ---
 
-### 2.2 POST `/admin-api/oa/content/{id}/typeset/ai-semantic/apply`
+### 2.2 POST `/admin-api/ops/content/{id}/typeset/ai-semantic/apply`
 
 **权限**：同 preview
 
@@ -451,8 +461,8 @@ body → semantic-parser (shared/semantic-parser.md)
 
 **端点**：
 
-- `POST /admin-api/oa/content/typeset`（编辑态，无 content id）
-- `POST /admin-api/oa/content/{id}/typeset`（可选带 id）
+- `POST /admin-api/ops/content/typeset`（编辑态，无 content id）
+- `POST /admin-api/ops/content/{id}/typeset`（可选带 id）
 
 **请求体** `ContentTypesetReq`（扩展字段）：
 

@@ -1,12 +1,22 @@
 # API-M0-首页
 
-> **版本**：v1.1 | 2026-06-11
+> **版本**：v1.1 | 2026-06-11 | 2026-10-02
 > **关联 PRD**：[`PRD-M0-首页.md`](../product/PRD-M0-首页.md)
 > **关联 UX**：[`UX-M0-首页.md`](../product/UX-M0-首页.md)
 > **关联全局规范**：[`GLOBAL-CONVENTIONS.md`](./GLOBAL-CONVENTIONS.md)
 > **遵循规范**：见 `## 8. API 路径规范`（v9.1 主 PRD）
 
 ---
+
+
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新 Spec 与 `football-front` `src/api/ops/*.ts` 以 **`/ops/...`** 为准 |
+| **Controller 对照** | 本仓库未检出 `football-module-ops` 时，以 [`GAP-INVENTORY.md`](../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) + 2026-06 [`SPEC-VS-IMPL-报告-20260609.md`](../delivery/SPEC-VS-IMPL-报告-20260609.md) 为机械对照；**未复测**端点标 ⚠️ |
+| **Stub / Phase 2** | `/internal/**` 个人账号·三方关联 → [ADR-060](../adr/ADR-060-Phase2-stub-OOS-Accept.md) **Closed-Accept**（DeferredCutoverStub） |
 
 ## 1. 通用约定
 
@@ -16,7 +26,7 @@
 
 ## 2. 首页 API
 
-### 2.1 GET `/admin-api/oa/dashboard/home/metrics`
+### 2.1 GET `/admin-api/ops/dashboard/home/metrics`
 
 获取首页 4 个核心指标。
 
@@ -52,7 +62,7 @@
 
 ---
 
-### 2.2 GET `/admin-api/oa/dashboard/home/trend`
+### 2.2 GET `/admin-api/ops/dashboard/home/trend`
 
 获取内容发布趋势。
 
@@ -92,7 +102,7 @@
 
 ---
 
-### 2.3 GET `/admin-api/oa/dashboard/home/platform-dist`
+### 2.3 GET `/admin-api/ops/dashboard/home/platform-dist`
 
 获取平台分布。
 
@@ -118,7 +128,7 @@
 
 ---
 
-### 2.4 GET `/admin-api/oa/dashboard/home/todos`
+### 2.4 GET `/admin-api/ops/dashboard/home/todos`
 
 获取待办提醒。
 
@@ -152,7 +162,7 @@
 
 ---
 
-### 2.5 GET `/admin-api/oa/dashboard/home/quick-actions`
+### 2.5 GET `/admin-api/ops/dashboard/home/quick-actions`
 
 获取当前用户可见的快捷入口。
 

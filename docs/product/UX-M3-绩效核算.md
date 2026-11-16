@@ -1,6 +1,6 @@
 # UX-M3-绩效核算
 
-> **版本**：v1.0 | 2026-06-07
+> **版本**：v1.2 | 2026-10-02
 > **关联 PRD**：[`PRD-M3-绩效核算.md`](./PRD-M3-绩效核算.md)
 > **全局规范**：[`GLOBAL-CONVENTIONS.md`](../engineering/GLOBAL-CONVENTIONS.md)
 
@@ -11,18 +11,25 @@
 > **实现技术栈**：[`TECH-CONSTRAINTS.md § 1.2`](../engineering/TECH-CONSTRAINTS.md)（Vue 3 + Element Plus）
 > **决策记录**：[`ADR-002`](../../adr/ADR-002-前端规范源选择.md)
 
+
+## 0. OPS 设计 SSOT
+
+> **设计规范**：[UX-OPS-设计规范.md](./UX-OPS-设计规范.md)  
+> **原型索引 / 截图 SSOT**：[UX-OPS-页面原型索引.md](./UX-OPS-页面原型索引.md)  
+> **Football 路由 SSOT**：[OPS-MENU-ROUTE-INDEX.md](../delivery/OPS-MENU-ROUTE-INDEX.md)
+
 ## 1. 页面清单
 
-| 页面 ID | 名称 | 路由 | 关联 FR |
-|---------|------|------|---------|
-| P-M3-001 | 考核模板列表 | `/perf/template` | FR-M3-001 |
-| P-M3-002 | 考核模板编辑 | `/perf/template/:id` | FR-M3-001 |
-| P-M3-003 | 考核执行列表 | `/perf/record` | FR-M3-002 |
-| P-M3-004 | 考核执行详情/调整 | `/perf/record/:id` | FR-M3-002 |
-| P-M3-005 | 绩效结果列表 | `/perf/result` | FR-M3-003 |
-| P-M3-006 | 个人绩效趋势 | `/perf/result/:userId/trend` | FR-M3-003 |
-| P-M3-007 | 订单归因列表 | `/perf/order-attribution` | FR-M3-004 |
-| P-M3-008 | ROI 分析 | `/perf/order-attribution/roi` | FR-M3-004 |
+| 页面 ID | 名称 | Football 路由 | standalone（历史） | 关联 FR | permission |
+|---------|------|---------------|-------------------|---------|------------|
+| P-M3-001 | 考核模板 | `/ops/performance/perf-template` | `/perf-template` | FR-M3-001 | `oa:perf:list` |
+| P-M3-002 | 模板编辑（抽屉/弹窗） | 同页深链 | `/perf/template/:id` | FR-M3-001 | `oa:perf:list` |
+| P-M3-003 | 考核执行 | `/ops/performance/perf-execution` | `/perf-execution` | FR-M3-002 | `oa:perf:list` |
+| P-M3-004 | 执行详情 | 同页 | `/perf/record/:id` | FR-M3-002 | `oa:perf:list` |
+| P-M3-005 | 绩效结果 | `/ops/performance/perf-result` | `/perf-result` | FR-M3-003 | `oa:perf:list` |
+| P-M3-006 | 个人趋势 | 结果页抽屉 | `/perf/result/:userId/trend` | FR-M3-003 | `oa:perf:list` |
+| P-M3-007 | 订单归因 | `/ops/performance/order-attribution` | `/order-attribution` | FR-M3-004 | `oa:order-attribution:list` |
+| P-M3-008 | ROI（已归 M5） | `/ops/finance/roi-analysis` | — | FR-M5-002 | `oa:roi:list` |
 
 ---
 
@@ -160,7 +167,45 @@
 
 ---
 
-## 8. 跨页通用约定
+## 8. 薄页补全（DOC-UX-PAGE-FULL-01）
+
+> **API**：`/admin-api/ops/performance/**` · Vue `ops/performance/*.vue`
+
+### 8.1 P-M3-001 考核模板
+
+| C 列 | 岗位(`dict_position`) · 模板名 · 指标数量 · 状态 · 创建时间 · 操作(编辑/启用/删除) |
+| 新增 dialog | 岗位 · 模板名 · 指标表格(`metricId`/`weight`/`calcMethod`/区间) · 权重合计 100% 校验 |
+| API | `GET .../perf-template/list` · `POST .../create` · `PUT .../update` |
+
+### 8.2 P-M3-003 考核执行
+
+| C 列 | 被考核人 · IP 组 · 周期 · 模板 · 状态 · 得分 · 操作(详情/算分) |
+| **执行 drawer** | 基本信息 · 指标明细表(值/得分/调整/备注) · [自动算分][人工调整][确认] |
+| 调整 | 单行弹窗 · 幅度 ≤20% 校验 |
+| API | `GET .../perf-record/list` · `POST .../recalculate` · `POST .../adjust` |
+
+### 8.3 P-M3-005 绩效结果
+
+| C 列 | 用户 · IP 组 · 周期 · 等级(`dict_perf_grade`) · 总分 · 操作(趋势/导出) |
+| 导出 | MessageBox「导出当前筛选」→ Excel |
+| API | `GET .../perf-result/list` |
+
+### 8.4 P-M3-007 订单归因
+
+| C 列 | 订单号 · 账号 · IP 组 · 归因模型 · 归因金额 · 订单时间 · 渠道 |
+| dialog/筛选 | 归因模型(`dict_attribution_model`) · 日期 · 账号 · IP 组 |
+| API | `GET .../order-attribution/list` |
+
+## CHANGELOG
+
+| 日期 | 说明 |
+|------|------|
+| 2026-10-02 | v1.2：§8 四菜单页列/抽屉/API |
+| 2026-06-07 | v1.1：模板编辑区间 |
+
+---
+
+## 9. 跨页通用约定
 
 - 所有 `*_id` 字段必须用选择器
 - 岗位 / 周期 / 算分方式 / 状态一律 `<DictSelect />`

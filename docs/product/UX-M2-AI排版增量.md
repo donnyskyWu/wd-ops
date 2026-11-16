@@ -8,6 +8,12 @@
 
 ---
 
+## 0. OPS 设计 SSOT
+
+> **设计规范**：[`UX-OPS-设计规范.md`](./UX-OPS-设计规范.md)  
+> **原型索引 / 截图 SSOT**：[`UX-OPS-页面原型索引.md`](./UX-OPS-页面原型索引.md)  
+> **Football 路由 SSOT**：[`OPS-MENU-ROUTE-INDEX.md`](../delivery/OPS-MENU-ROUTE-INDEX.md)（§1「Football 完整路由」优先于 standalone / 扁平路径）
+
 ## 1. 页面范围
 
 | 页面/组件 | 变更 |

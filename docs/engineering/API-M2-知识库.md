@@ -30,7 +30,7 @@ M2 知识库存储团队 SOP、案例库、模板库、行业资料、运营经�
 
 ## 端点
 
-### 1. GET `/admin-api/oa/knowledge/list`
+### 1. GET `/admin-api/ops/knowledge/list`
 
 | 参数 | 类型 | 必填 | 默认 | 说明 |
 |------|------|------|------|------|
@@ -41,7 +41,7 @@ M2 知识库存储团队 SOP、案例库、模板库、行业资料、运营经�
 
 **响应**：`PageResult<KnowledgeVO>`（VO 见上）
 
-### 2. GET `/admin-api/oa/knowledge/{id}`
+### 2. GET `/admin-api/ops/knowledge/{id}`
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
@@ -51,7 +51,7 @@ M2 知识库存储团队 SOP、案例库、模板库、行业资料、运营经�
 
 **错误**：1500 实体不存在
 
-### 3. POST `/admin-api/oa/knowledge/create`
+### 3. POST `/admin-api/ops/knowledge/create`
 
 **请求体** `KnowledgeCreateReq`：
 
@@ -65,17 +65,17 @@ M2 知识库存储团队 SOP、案例库、模板库、行业资料、运营经�
 
 **响应**：`Long`（新 ID）
 
-### 4. PUT `/admin-api/oa/knowledge/update`
+### 4. PUT `/admin-api/ops/knowledge/update`
 
 **请求体** `KnowledgeUpdateReq`：同 create + `id` 必填
 
 **响应**：`Boolean`
 
-### 5. DELETE `/admin-api/oa/knowledge/delete?id={id}`
+### 5. DELETE `/admin-api/ops/knowledge/delete?id={id}`
 
 **响应**：`Boolean`
 
-### 6. POST `/admin-api/oa/knowledge/like`
+### 6. POST `/admin-api/ops/knowledge/like`
 
 **请求体** `KnowledgeLikeReq`：
 

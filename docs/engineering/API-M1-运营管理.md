@@ -1,6 +1,6 @@
 # API-M1-运营管理
 
-> **版本**：v1.0 | 2026-06-07
+> **版本**：v1.1 | 2026-06-07 | 2026-10-02
 > **关联 PRD**：`docs/product/PRD-M1-运营管理.md`
 > **关联 UX**：`docs/product/UX-M1-运营管理.md`
 > **关联技术约束**：`docs/engineering/TECH-CONSTRAINTS.md`
@@ -8,11 +8,21 @@
 
 ---
 
+
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新 Spec 与 `football-front` `src/api/ops/*.ts` 以 **`/ops/...`** 为准 |
+| **Controller 对照** | 本仓库未检出 `football-module-ops` 时，以 [`GAP-INVENTORY.md`](../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) + 2026-06 [`SPEC-VS-IMPL-报告-20260609.md`](../delivery/SPEC-VS-IMPL-报告-20260609.md) 为机械对照；**未复测**端点标 ⚠️ |
+| **Stub / Phase 2** | `/internal/**` 个人账号·三方关联 → [ADR-060](../adr/ADR-060-Phase2-stub-OOS-Accept.md) **Closed-Accept**（DeferredCutoverStub） |
+
 ## 1. 通用约定
 
 ### 1.1 命名与前缀
 
-- 全部接口挂在 `/admin-api/oa/...` 前缀下
+- 全部接口挂在 `/admin-api/ops/...` 前缀下
 - 资源名使用 **中横线**（kebab-case），如 `ip-group`、`account-analysis`
 - 资源集合操作走 `/{resource}/list`、`/{resource}/create` 等显式动作（避免 REST 风格歧义）
 - 单个资源的 ID 路径用 `/{id}` （已替换为具体内容）
@@ -50,7 +60,7 @@
 
 ## 2. IP 组管理 API（FR-M1-001）
 
-### 2.1 GET `/admin-api/oa/ip-group/tree`
+### 2.1 GET `/admin-api/ops/ip-group/tree`
 
 获取 IP 组树形结构。
 
@@ -77,7 +87,7 @@
 ]
 ```
 
-### 2.2 GET `/admin-api/oa/ip-group/list`
+### 2.2 GET `/admin-api/ops/ip-group/list`
 
 **请求参数**：
 
@@ -91,7 +101,7 @@
 
 **响应**：`PageResult<IpGroupVO>`
 
-### 2.3 POST `/admin-api/oa/ip-group/create`
+### 2.3 POST `/admin-api/ops/ip-group/create`
 
 **请求体** `IpGroupCreateReq`：
 
@@ -122,7 +132,7 @@
 - 小组必须有 parentId，且父级 groupType=BIG
 - leaderUserId 必须在 sys_user 表
 
-### 2.4 PUT `/admin-api/oa/ip-group/update`
+### 2.4 PUT `/admin-api/ops/ip-group/update`
 
 修改 IP 组基本信息（不修改成员/账号/主播关系）。
 
@@ -151,7 +161,7 @@
 
 **响应**：`Boolean`
 
-### 2.5 DELETE `/admin-api/oa/ip-group/delete`
+### 2.5 DELETE `/admin-api/ops/ip-group/delete`
 
 **请求参数**：`id` (Long)
 
@@ -161,13 +171,13 @@
 
 - 当该 IP 组下存在成员/账号/主播时 → 返回 1005 "该 IP 组下存在数据，禁止删除"
 
-### 2.6 GET `/admin-api/oa/ip-group/{id}/members`
+### 2.6 GET `/admin-api/ops/ip-group/{id}/members`
 
 **路径参数**：`id`
 
 **响应**：`List<IpGroupMemberVO>`
 
-### 2.7 POST `/admin-api/oa/ip-group/{id}/members`
+### 2.7 POST `/admin-api/ops/ip-group/{id}/members`
 
 **请求体**：
 
@@ -183,19 +193,19 @@
 
 **业务规则**：position 枚举 `OPS_LEADER / OPERATOR / ANCHOR / EDITOR / LIVE_OPERATOR / SALES`
 
-### 2.8 PUT `/admin-api/oa/ip-group/{id}/members/{memberId}`
+### 2.8 PUT `/admin-api/ops/ip-group/{id}/members/{memberId}`
 
 修改成员信息。
 
-### 2.9 DELETE `/admin-api/oa/ip-group/{id}/members/{memberId}`
+### 2.9 DELETE `/admin-api/ops/ip-group/{id}/members/{memberId}`
 
 删除成员（删除前检查是否有关联任务 → 1006）
 
-### 2.10 GET `/admin-api/oa/ip-group/{id}/accounts`
+### 2.10 GET `/admin-api/ops/ip-group/{id}/accounts`
 
 获取该 IP 组下已关联的账号列表。
 
-### 2.11 POST `/admin-api/oa/ip-group/{id}/accounts`
+### 2.11 POST `/admin-api/ops/ip-group/{id}/accounts`
 
 **请求体**：
 
@@ -213,7 +223,7 @@
 - 同一账号已在其他 IP 组 → 1007 "账号 [X] 已属于 [其他IP组]，无法重复添加"
 - 账号仅能关联到 SMALL 类型的 IP 组 → 1008
 
-### 2.12 POST `/admin-api/oa/ip-group/{id}/anchors`
+### 2.12 POST `/admin-api/ops/ip-group/{id}/anchors`
 
 绑定**关联作者**到 IP 组（DB 列名 `anchor_user_id` 保留；语义为 `author_user.id`，见 ADR-051）。
 
@@ -235,7 +245,7 @@
 
 **列表 GET `.../anchors` 响应** `IpGroupAnchorVO`：含 `authorId`/`authorName`（展示）与 `anchorUserId`/`anchorUserName`（兼容别名）。
 
-### 2.13 GET `/admin-api/oa/ip-group/{id}/stats`
+### 2.13 GET `/admin-api/ops/ip-group/{id}/stats`
 
 获取 IP 组统计。
 
@@ -259,7 +269,7 @@
 
 ## 3. 作者管理 API（FR-M1-002）
 
-### 3.1 GET `/admin-api/oa/author/list`
+### 3.1 GET `/admin-api/ops/author/list`
 
 **请求参数**：
 
@@ -273,7 +283,7 @@
 
 **响应**：`PageResult<AuthorVO>`
 
-### 3.2 POST `/admin-api/oa/author/create`
+### 3.2 POST `/admin-api/ops/author/create`
 
 **请求体** `AuthorCreateReq`：
 
@@ -296,11 +306,11 @@
 - `primaryAccountId` 必须存在且 `type=OFFICIAL_ACCOUNT` → 1102
 - `primaryAccountId` 已被其他作者绑定为主推号 → 1103
 
-### 3.3 PUT `/admin-api/oa/author/update`
+### 3.3 PUT `/admin-api/ops/author/update`
 
 **请求体** `AuthorUpdateReq`：含 `id` 字段
 
-### 3.4 DELETE `/admin-api/oa/author/delete`
+### 3.4 DELETE `/admin-api/ops/author/delete`
 
 **请求参数**：`id` (Long)
 
@@ -308,7 +318,7 @@
 
 - 作者存在未完成任务 → 1104 "该作者下存在未完成任务，无法删除"
 
-### 3.5 GET `/admin-api/oa/author/{id}/dashboard`
+### 3.5 GET `/admin-api/ops/author/{id}/dashboard`
 
 获取作者数据看板。
 
@@ -337,7 +347,7 @@
 }
 ```
 
-### 3.6 GET `/admin-api/oa/ops-anchor/list`
+### 3.6 GET `/admin-api/ops/ops-anchor/list`
 
 **请求参数**：
 
@@ -350,7 +360,7 @@
 
 **响应**：`PageResult<OpsAnchorRelVO>`
 
-### 3.7 POST `/admin-api/oa/ops-anchor/create`
+### 3.7 POST `/admin-api/ops/ops-anchor/create`
 
 **请求体**：
 
@@ -370,19 +380,19 @@
 
 - 同一 (opsUserId, anchorUserId) 不能有重叠的日期段 → 1201
 
-### 3.8 PUT `/admin-api/oa/ops-anchor/update`
+### 3.8 PUT `/admin-api/ops/ops-anchor/update`
 
-### 3.9 DELETE `/admin-api/oa/ops-anchor/delete`
+### 3.9 DELETE `/admin-api/ops/ops-anchor/delete`
 
 **请求参数**：`opsUserId`, `anchorUserId`
 
-### 3.10 GET `/admin-api/oa/author/{id}/ops-list`
+### 3.10 GET `/admin-api/ops/author/{id}/ops-list`
 
 获取某作者关联的所有运营人员。
 
 **响应**：`List<OpsUserVO>`
 
-### 3.11 GET `/admin-api/oa/ops/{userId}/anchor-stats`
+### 3.11 GET `/admin-api/ops/ops/{userId}/anchor-stats`
 
 获取某运营人员服务的主播统计。
 
@@ -409,10 +419,10 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/admin-api/oa/account-analysis/list` | 账号列表（按 platform Tab 切换） |
-| GET | `/admin-api/oa/account-analysis/{id}/followers` | 账号粉丝详情 |
-| GET | `/admin-api/oa/account-analysis/{id}/contents` | 账号作品详情 |
-| POST | `/admin-api/oa/account-analysis/export` | 导出账号列表（异步） |
+| GET | `/admin-api/ops/account-analysis/list` | 账号列表（按 platform Tab 切换） |
+| GET | `/admin-api/ops/account-analysis/{id}/followers` | 账号粉丝详情 |
+| GET | `/admin-api/ops/account-analysis/{id}/contents` | 账号作品详情 |
+| POST | `/admin-api/ops/account-analysis/export` | 导出账号列表（异步） |
 
 **`/list` 关键参数**：`platform`（枚举：WECHAT_OFFICIAL / WECHAT_VIDEO / DOUYIN / KUAISHOU / XIAOHONGSHU / WECHAT_SERVICE / WEWORK / WX_PERSONAL / ALL）、`ipGroupId`、`keyword`、`accountStatus`、`realnameId`、`operatorUserId`、`page`、`size`
 
@@ -422,9 +432,9 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/admin-api/oa/follower-analysis/list` | 粉丝列表 |
-| GET | `/admin-api/oa/follower-analysis/trend` | 粉丝趋势 |
-| POST | `/admin-api/oa/follower-analysis/export` | 导出 |
+| GET | `/admin-api/ops/follower-analysis/list` | 粉丝列表 |
+| GET | `/admin-api/ops/follower-analysis/trend` | 粉丝趋势 |
+| POST | `/admin-api/ops/follower-analysis/export` | 导出 |
 
 **`/list` 关键参数**：`startDate`、`endDate`、`ipGroupId`、`accountId`、`platformType`、`timeDimension (DAY/WEEK/MONTH)`、`page`、`size`
 
@@ -434,10 +444,10 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/admin-api/oa/content-analysis/list` | 作品列表 |
-| GET | `/admin-api/oa/content-analysis/trend` | 作品数据趋势（按日） |
-| GET | `/admin-api/oa/content-analysis/stats` | 汇总统计 |
-| POST | `/admin-api/oa/content-analysis/export` | 导出 |
+| GET | `/admin-api/ops/content-analysis/list` | 作品列表 |
+| GET | `/admin-api/ops/content-analysis/trend` | 作品数据趋势（按日） |
+| GET | `/admin-api/ops/content-analysis/stats` | 汇总统计 |
+| POST | `/admin-api/ops/content-analysis/export` | 导出 |
 
 **`/list` 关键参数**：`startDate`、`endDate`（可选；空=全量）、`ipGroupId`、`accountId`、`platformType`、`contentType`、`keyword`、`isHit`、`page`、`size`
 
@@ -451,13 +461,13 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/admin-api/oa/internal-content/list` | 内部作品列表 |
-| GET | `/admin-api/oa/internal-content/{id}/trend` | 趋势（抽屉默认近 7 日） |
-| POST | `/admin-api/oa/internal-content/export` | 导出 |
-| **POST** | **`/admin-api/oa/internal-content/import`** | **数据补录（v9.1 新增）** |
-| GET | `/admin-api/oa/internal-content/import/list` | 补录记录列表 |
-| GET | `/admin-api/oa/internal-content/import/{id}` | 补录详情 |
-| PUT | `/admin-api/oa/internal-content/import/{id}/review` | 审核补录 |
+| GET | `/admin-api/ops/internal-content/list` | 内部作品列表 |
+| GET | `/admin-api/ops/internal-content/{id}/trend` | 趋势（抽屉默认近 7 日） |
+| POST | `/admin-api/ops/internal-content/export` | 导出 |
+| **POST** | **`/admin-api/ops/internal-content/import`** | **数据补录（v9.1 新增）** |
+| GET | `/admin-api/ops/internal-content/import/list` | 补录记录列表 |
+| GET | `/admin-api/ops/internal-content/import/{id}` | 补录详情 |
+| PUT | `/admin-api/ops/internal-content/import/{id}/review` | 审核补录 |
 
 **`/list` 关键参数**：`startDate`、`endDate`（可选；前端默认不传=全量）、`ipGroupId`、`keyword`、`platformType`、`contentType`、`page`、`size`
 
@@ -505,10 +515,10 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/admin-api/oa/productivity-review/list` | 人效列表 |
-| GET | `/admin-api/oa/productivity-review/detail/{userId}` | 单人展开详情 |
-| GET | `/admin-api/oa/productivity-review/detail/anchors` | 主播详情 |
-| POST | `/admin-api/oa/productivity-review/export` | 导出 |
+| GET | `/admin-api/ops/productivity-review/list` | 人效列表 |
+| GET | `/admin-api/ops/productivity-review/detail/{userId}` | 单人展开详情 |
+| GET | `/admin-api/ops/productivity-review/detail/anchors` | 主播详情 |
+| POST | `/admin-api/ops/productivity-review/export` | 导出 |
 
 **`/list` 关键参数**：`startDate`、`endDate`、`ipGroupId`、`userId`、`timeDimension (week/month)`、`page`、`size`
 
@@ -572,7 +582,7 @@
 ## 8. 异步导出约定
 
 - `POST /*/export` 同步返回 `taskId`
-- 前端通过 `GET /admin-api/oa/common/export-task/{taskId}` 轮询状态
+- 前端通过 `GET /admin-api/ops/common/export-task/{taskId}` 轮询状态
 - 状态：`PENDING` / `RUNNING` / `SUCCESS` / `FAILED`
 - `SUCCESS` 时返回 `downloadUrl`（带签名，5 分钟有效）
 - `FAILED` 时返回 `errorMessage`

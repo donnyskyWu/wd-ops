@@ -3,8 +3,9 @@
 > **业务域**：M0 首页
 > **功能模块**：首页仪表盘（HOME-001）
 > **详细设计章节**：5.0
-> **版本**：v1.1 | 2026-06-11
+> **版本**：v1.2 | 2026-10-02
 > **状态**：Draft（实现已对齐）
+> **关联 UX**：[`UX-M0-首页.md`](./UX-M0-首页.md)（v1.2 · 2026-10-02）
 > **全局规范**：[`docs/engineering/GLOBAL-CONVENTIONS.md`](./../engineering/GLOBAL-CONVENTIONS.md)
 
 ---
@@ -209,7 +210,24 @@
 
 ## 5. 交互与界面
 
-详见 `docs/product/UX-M0-首页.md`。
+详见 [`UX-M0-首页.md`](./UX-M0-首页.md)。
+
+### 5.0 页面清单（对齐 UX v1.2）
+
+| 页面 ID | 名称 | Football 路由 | FR | permission |
+|---------|------|---------------|-----|------------|
+| P-M0-001 | 首页仪表盘 | `/ops/dashboard` | FR-M0-001 | `oa:home:view` |
+
+**HTTP 前缀 SSOT**：`/admin-api/ops/dashboard/**`（见 [`API-M0-首页.md`](../engineering/API-M0-首页.md) §0）。
+
+**AC-M0-P001**（P-M0-001 · 路由与权限）
+- Given 用户具备 `oa:home:view`
+- When 登录后默认进入 `/ops/dashboard`
+- Then 顶栏 IP 组 + 日期 + 刷新与 §4.1.6 控件一致；无权限时整页无访问（UX §3）
+
+**AC-M0-P002**（P-M0-001 · 筛选联动）
+- When 变更 IP 组或日期范围
+- Then 4 指标卡 + 2 图表 + 待办统一重载（等价 **AC-M0-001-2** · UX §3）
 
 ### 5.1 关键状态
 
@@ -279,4 +297,10 @@
 
 ---
 
-*此文档为 M0 PRD，下一步交付 UX Spec / API Spec / SLICES / CHECKLIST / TESTCASES。*
+## CHANGELOG
+
+| 日期 | 说明 |
+|------|------|
+| 2026-10-02 | v1.2：§5.0 P-M0-001 Football 路由 + 页级 AC · 链 UX v1.2 |
+
+*此文档为 M0 PRD，下一步交付 SLICES / CHECKLIST / TESTCASES。*

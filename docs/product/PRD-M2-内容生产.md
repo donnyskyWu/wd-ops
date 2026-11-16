@@ -3,8 +3,9 @@
 > **业务域**：M2 内容生产
 > **功能模块**：SOP 管理 + 计划管理 + 任务管理 + 内容管理 + **公推模板库** + 知识库
 > **详细设计章节**：5.8、5.9、5.10、5.11、**5.11a（公推模板库，草案）**
-> **版本**：v1.4 | 2026-06-14
+> **版本**：v1.7 | 2026-10-03
 > **状态**：Draft（公推模板库 FR-M2-005 待产品批准；§8.3 阻塞项未闭合前禁止实现）
+> **关联 UX**：[`UX-M2-内容生产.md`](./UX-M2-内容生产.md)（v1.9 · 2026-10-02）
 > **全局规范**：[`docs/engineering/GLOBAL-CONVENTIONS.md`](./../engineering/GLOBAL-CONVENTIONS.md)
 
 ---
@@ -86,16 +87,17 @@
 
 ## 3. 范围
 
-### 3.1 In Scope（5 个 FR 模块）
+### 3.1 In Scope（6 个 FR 模块 + 1 独立 Slice 文档）
 
 | FR 编号 | 名称 | 优先级 | 详细设计 |
 |---------|------|--------|---------|
-| FR-M2-001 | SOP 模板管理（DAG + 审核 + 并行 + 预置模板） | P0 | 5.8 |
+| FR-M2-001 | SOP 模板管理（DAG + **模板审核** + 并行 + 预置模板） | P0 | 5.8 |
 | FR-M2-009 | 计划管理（SOP + IP 组 + 赛事 + 任务联动） | P0 | 5.9 |
-| FR-M2-002 | 任务管理（任务实例 + 状态机 + SLA） | P0 | 5.9 |
-| FR-M2-003 | 内容管理（AI 生成 + 可配置二级审核 + 发布） | P0 | 5.10 |
-| FR-M2-004 | 内容知识库 | P1 | 5.11 |
-| **FR-M2-005** | **公推模板库（版式模板 CRUD + 导入 + 内容应用）** | **P0** | **5.11a（草案）** |
+| FR-M2-002 | 任务管理（任务实例 + 状态机 + SLA + **全部任务**） | P0 | 5.9 |
+| FR-M2-003 | 内容管理（列表弹窗编辑 + **审核抽屉** + AI + 二级审核） | P0 | 5.10 |
+| FR-M2-004 | 内容知识库（列表/卡片 + **详情抽屉**） | P1 | 5.11 |
+| **FR-M2-005** | **公推模板库（列表 + 导入子路由 + 编辑/预览子路由）** | **P0** | **5.11a（草案）** |
+| **FR-M2-010** | **工作任务管理（登记/矩阵/执行视图）** | **P0** | **[`PRD-M2-工作任务管理.md`](./PRD-M2-工作任务管理.md)** |
 
 ### 3.2 Out of Scope
 
@@ -108,6 +110,117 @@
 7. ❌ **不实现** 模板版本管理、多人协同编辑模板 — v1.0 不支持
 
 **与知识库边界**：知识库「模板库」分类存放 **运营经验/文案范例**（富文本）；公推模板库存 **可复用版式块结构**（`layout_json`）+ 导入管线，**不合并**。
+
+### 3.3 页面清单与 UX 交叉引用（对齐 UX-M2 v1.9）
+
+> Football 路由 SSOT：`/ops/production/*` · 字段/布局见 UX 各 §；本节 **P-M2-* + 可测 AC + API**。
+
+| 页面 ID | 名称 | Football 路由 | FR | UX |
+|---------|------|---------------|-----|-----|
+| P-M2-001~002 | SOP 模板列表/编辑 | `/ops/production/sop` | FR-M2-001 | UX §2–§3 |
+| P-M2-017 | SOP 模板审核 | `/ops/production/sop/review` | FR-M2-001 | UX §11 |
+| P-M2-003 | 任务列表（默认「我的任务」Tab） | `/ops/production/task` | FR-M2-002 | UX §4 |
+| P-M2-018 | 全部任务（独立菜单） | `/ops/production/task/all` | FR-M2-002 | UX §4.0 |
+| P-M2-004 | 任务详情（抽屉） | —（列表触发） | FR-M2-002 | UX §4.1 |
+| P-M2-012 | 任务执行 | `/ops/production/task/:id/execute` | FR-M2-002 | UX §4.3 |
+| P-M2-016 | 工作任务管理 | `/ops/production/work-task` | FR-M2-010 | UX §1.1 · 工作任务 PRD |
+| P-M2-006~007 | 内容列表 / 编辑弹窗 | `/ops/production/content` · `/content/edit`（深链） | FR-M2-003 | UX §5 |
+| P-M2-008 | 内容审核 | `/ops/production/content/review` | FR-M2-003 | UX §6 |
+| P-M2-009~010 | 知识库 / 详情抽屉 | `/ops/production/knowledge` | FR-M2-004 | UX §7 |
+| P-M2-011 | 计划管理 | `/ops/production/plan` | FR-M2-009 | UX §9 |
+| P-M2-013~015 | 公推模板库 / 导入 / 编辑预览 | `/ops/production/layout-template` · `.../import` · `.../:id/edit` | FR-M2-005 | UX §8 |
+
+**HTTP 前缀 SSOT**：`/admin-api/ops/**`（内容/SOP/任务/知识/版式模板，见 [`API-M2-内容生产.md`](../engineering/API-M2-内容生产.md) · [`API-M2-工作任务管理.md`](../engineering/API-M2-工作任务管理.md)）。
+
+#### 3.3.1 UX v1.9 增量验收（页级 AC）
+
+**AC-M2-001-P001**（P-M2-001 SOP 模板列表）
+- Given 用户具备 `oa:sop:list`
+- When 打开 `/ops/production/sop`，使用 F-NAME / 内容类型 / 平台筛选并 [查询]
+- Then `GET /admin-api/ops/sop/template/list`；列展示模板名、类型、平台、启用状态；[新增模板] 进入同路由编辑态；删除/启用前 `MessageBox.confirm`（UX §2）
+
+**AC-M2-001-P002**（P-M2-002 SOP 模板编辑 · DAG）
+- Given 编辑态 SOP 模板（LogicFlow 画布）
+- When 拖拽节点、配置 `dict_position` 执行岗位，连线后点击 [校验 DAG] 再 [保存]
+- Then 环检测失败展示 Banner「节点 X 与 Y 形成环」且不提交；成功则 `persistNodes` 调用 create/update 节点 API；`CONTENT_GENERATION` 节点须选 `dict_document_type`（ADR-077 · UX §3.2）
+
+**AC-M2-009-P011**（P-M2-011 计划管理）
+- Given 用户具备计划写权限
+- When 在 `/ops/production/plan` 点击 [新增计划]，选 SOP 模板 + ≥1 IP 组 + ≥1 赛事，为每步骤分配 ≥1 赛事与 1 名执行人后 [保存草稿]
+- Then 计划状态=草稿，关联任务 `PLAN_DRAFT` 且任务列表不可见（FR-M2-009 · UX §9.2）；[启动] 后任务进入 P-M2-003 可见队列
+
+**AC-M2-001-P017**（P-M2-017 SOP 模板审核）
+- Given 用户具备 SOP 审核权限（`oa:sop:list` + 审核写权限，UX §11）
+- When 打开 `/ops/production/sop/review`，筛选待审模板并点击 [通过] 或抽屉内提交
+- Then 列表来自 SOP 审核队列 API；`MessageBox.confirm` 后 `POST /admin-api/ops/sop/template/review`（或 API-M2 §1 等价 approve/reject）；统计卡无数据时显示 `—` 不阻塞列表
+
+**AC-M2-002-P018**（P-M2-018 全部任务）
+- Given 用户具备 `oa:task:list` 全量数据范围
+- When 打开 `/ops/production/task/all`（默认 Tab=全部任务）
+- Then `GET /admin-api/ops/task/list?scope=all`；较 P-M2-003 多 `F-EXECUTOR` `<UserSelect />`；**无**行级 [执行]（仅 [查看详情] → 抽屉，UX §4.0）
+
+**AC-M2-002-P004**（P-M2-004 任务详情抽屉）
+- When 在只读态任务行点击 [查看]
+- Then 70% `el-drawer` · `TaskExecutePanel` `readonly=true` · `GET /admin-api/ops/task/execute?taskId=`（UX §4.1）
+
+**AC-M2-003-P006**（P-M2-006 内容列表）
+- Given `oa:content:list`
+- When 打开 `/ops/production/content`，使用 B 区筛选并 [查询]
+- Then `GET /admin-api/ops/content/list`（或 page 等价）；A 区支持批量提交审核/删除/转知识库（ADR-081）；[新增内容] 打开 `ContentEditDialog` 而非侧栏菜单「内容创作」（UX §5.1）
+
+**AC-M2-003-P008**（P-M2-008 内容审核 · 720px 抽屉）
+- Given 一级/二级 Tab 随 `review-config` 显示（UX §6）
+- When 在审核队列点击 [查看] 或通过/驳回
+- Then `GET /admin-api/ops/content/review/list`；抽屉内 `LayoutViewer` 渲染 `layout_html` + `el-steps` 流程；`POST .../approve` · `.../reject`；驳回须 confirm
+
+**AC-M2-004-P010**（P-M2-009/010 知识库）
+- When 在 `/ops/production/knowledge` 切换列表/卡片视图并打开详情
+- Then `GET /admin-api/ops/knowledge/list`；详情为 **600px 抽屉**（非独立路由 menu）；编辑 `PUT /admin-api/ops/knowledge/update`（UX §7.1）
+
+**AC-M2-005-P014**（P-M2-014 导入子路由）
+- When 从模板列表进入导入向导 `layout-template/import`
+- Then Tab：`url` / `mhtml` / `html` 三类导入（UX §8.2）；成功 Toast 并跳转编辑或列表
+
+**AC-M2-005-P015**（P-M2-015 编辑/预览子路由）
+- When 打开 `layout-template/:id/edit` 或预览页
+- Then 富文本 Tab + 结构编辑 Tab 双向 sync（ADR-021）；列表 [预览] 跳转全页 `LayoutTemplatePreview`（UX §8.3）
+
+**AC-M2-010-P016**（P-M2-016 工作任务 · 摘要）
+- Given IP 组长
+- When 打开 `/ops/production/work-task` 三 Tab（登记/执行情况/矩阵）
+- Then 行为与 AC 以 [`PRD-M2-工作任务管理.md`](./PRD-M2-工作任务管理.md) 为准；API `/admin-api/ops/work-task/**` · `/ops/ip-group/led`
+
+#### 3.3.2 OPS 二级面锚点（UX v1.9 · 2026-10-03）
+
+> 对照 [`OPS-UX-PAGE-COVERAGE-20261002.md`](../delivery/OPS-UX-PAGE-COVERAGE-20261002.md) §4；**控件级字段表仍为 UX SSOT**。
+
+| 面 ID | 名称 | 入口 | PRD 锚点类型 |
+|-------|------|------|--------------|
+| P-M2-007 | 内容创作（隐藏路由） | `/ops/production/content/edit` | 可测 AC |
+| D-M2-001 | 内容编辑弹窗 | 内容列表 [新增]/[编辑] | 可测 AC · 字段 UX §5.2 |
+| D-M2-002 | 审核详情抽屉 | 审核页 [查看] | 归入 **AC-M2-003-P008** |
+| D-M2-003 | 知识详情抽屉 | 知识库行点击 | 归入 **AC-M2-004-P010** |
+| P-M2-012 | 任务执行页 | `/ops/production/task/:id/execute` | 可测 AC |
+| D-M2-004 | AI 排版 / 一键排版 | 内容编辑弹窗内 | **UX SSOT** + 增量 PRD |
+| S-M2-001 | 任务详情 SOP 全节点时间轴 | 任务详情抽屉 | **UX SSOT**（现网只读执行面板） |
+
+**AC-M2-003-P007**（P-M2-007 / 深链编辑）
+- Given `oa:content:create` 或编辑权限
+- When 打开 `/ops/production/content/edit`（或列表弹窗等价入口）
+- Then 加载 `ContentEditPanel`；保存走 `POST/PUT /admin-api/ops/content/*`；侧栏菜单 **无** 独立「内容创作」项（UX §5.2）
+
+**AC-M2-002-P012**（P-M2-012 任务执行）
+- Given 任务状态允许执行
+- When 从任务列表进入 `/ops/production/task/:id/execute`
+- Then `TaskExecutePanel` 非只读；节点提交与 **§4.2.5.1** 一致；内容发布占位时展示规范空态不抛未捕获异常（UX §4.3 · OPS-UX §5.4）
+
+**AC-M2-003-P006-D**（D-M2-001 编辑弹窗 · 摘要）
+- When 在 `ContentEditDialog` 打开 AI 排版入口
+- Then 行为以 [`PRD-M2-AI排版增量.md`](./PRD-M2-AI排版增量.md) + UX-M2-AI排版 §2–3 为准；**不在**主 PRD 重复控件表
+
+**AC-M2-002-P004-S**（S-M2-001 SOP 时间轴 · Spec 目标）
+- When 打开任务详情抽屉
+- Then P0 验收 **只读** `TaskExecutePanel` + `GET /admin-api/ops/task/execute`；全节点 `el-timeline` 为 Spec 目标（UX §4.1 · 现网未编码 **不** 阻塞 P0 Gate）
 
 ---
 
@@ -867,7 +980,18 @@ SOP 任务实例，跟踪任务执行状态、节点进度、审核结果、SLA 
 
 ---
 
-*下一步：UX Spec / API Spec / STATE / SLICES / CHECKLIST / TESTCASES。*
+## CHANGELOG
+
+| 日期 | 说明 |
+|------|------|
+| 2026-10-03 | v1.7：§3.3.2 OPS 二级面锚点（P-M2-007/012 · AI 排版 UX SSOT · SOP 时间轴） |
+| 2026-10-02 | v1.6：§3.3.1 补 P-M2-001/002 SOP 编辑 · P-M2-011 计划页可测 AC |
+| 2026-10-02 | v1.5：§3.3 UX v1.9 页表 · P-M2-017/018/006/008/知识/版式子路由可测 AC · FR-M2-010 索引工作任务 PRD |
+| 2026-06-14 | v1.4 | 公推模板、计划管理 |
+
+---
+
+*下一步：STATE / SLICES / CHECKLIST / TESTCASES（与 §3.3 P-M2-* 对齐）。*
 
 ---
 

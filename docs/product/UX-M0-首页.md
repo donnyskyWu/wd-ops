@@ -1,6 +1,6 @@
 # UX-M0-首页
 
-> **版本**：v1.1 | 2026-06-11
+> **版本**：v1.2 | 2026-06-11 | 2026-10-02
 > **关联 PRD**：[`PRD-M0-首页.md`](./PRD-M0-首页.md)
 > **全局规范**：[`docs/engineering/GLOBAL-CONVENTIONS.md`](./../engineering/GLOBAL-CONVENTIONS.md)
 
@@ -11,11 +11,18 @@
 > **实现技术栈**：[`TECH-CONSTRAINTS.md § 1.2`](../engineering/TECH-CONSTRAINTS.md)（Vue 3 + Element Plus）
 > **决策记录**：[`ADR-002`](../../adr/ADR-002-前端规范源选择.md)
 
+
+## 0. OPS 设计 SSOT
+
+> **设计规范**：[UX-OPS-设计规范.md](./UX-OPS-设计规范.md)  
+> **原型索引 / 截图 SSOT**：[UX-OPS-页面原型索引.md](./UX-OPS-页面原型索引.md)  
+> **Football 路由 SSOT**：[OPS-MENU-ROUTE-INDEX.md](../delivery/OPS-MENU-ROUTE-INDEX.md)
+
 ## 1. 页面清单
 
 | 页面 ID | 名称 | 路由 | 关联 FR | 进入权限 |
 |---------|------|------|---------|----------|
-| P-M0-001 | 首页仪表盘 | `/home` | FR-M0-001 | 登录即可 |
+| P-M0-001 | 首页仪表盘 | `/ops/dashboard` | FR-M0-001 | `oa:home:view` · menu 6168 |
 
 ---
 

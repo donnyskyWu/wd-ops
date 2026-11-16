@@ -3,8 +3,9 @@
 > **业务域**：M1 运营管理
 > **功能模块**：IP 组管理、作者管理、账号分析、粉丝分析、作品分析、内部内容分析、人效盘点
 > **详细设计章节**：5.1 ~ 5.7
-> **版本**：v1.0 | 2026-06-07
+> **版本**：v1.2 | 2026-10-03
 > **状态**：Draft（试点）
+> **关联 UX**：[`UX-M1-运营管理.md`](./UX-M1-运营管理.md)（v1.2 · 2026-10-02）
 > **作者**：齐活林 + 许清楚
 
 ---
@@ -458,22 +459,69 @@ Channel-A 五平台（公众号/视频号/抖音/快手/小红书）采集落库
 
 详见 `docs/product/UX-M1-运营管理.md`（包含完整页面矩阵、状态矩阵、按钮级规格）。
 
-### 5.1 页面清单
+### 5.1 页面清单（Football 路由 SSOT · UX v1.2）
 
-| 页面 ID | 名称 | 路由 | 关联 FR |
-|---------|------|------|---------|
-| P-M1-001 | IP 组管理（树形） | `/ip-group` | FR-M1-001 |
-| P-M1-002 | 作者管理 | `/author` | FR-M1-002 |
-| P-M1-003 | 账号分析 | `/account-analysis` | FR-M1-003 |
-| P-M1-004 | 粉丝分析 | `/fans-analysis` | FR-M1-004 |
-| P-M1-005 | 作品分析 | `/works-analysis` | FR-M1-005 |
-| P-M1-006 | 内部内容分析 | `/internal-content` | FR-M1-006 |
-| P-M1-007 | 人效盘点 | `/efficiency` | FR-M1-007 |
-| D-M1-001 | IP 组新建/编辑弹窗 | - | FR-M1-001 |
-| D-M1-002 | 作者新建/编辑弹窗 | - | FR-M1-002 |
-| D-M1-003 | 补录弹窗 | - | FR-M1-006 |
+> 路由 SSOT：[`OPS-MENU-ROUTE-INDEX.md`](../delivery/OPS-MENU-ROUTE-INDEX.md) · standalone 列见 UX §1。
 
-> **S-R4 注**：上述路由已与代码 `router/index.ts` 对齐（之前 S-R3 为 TODO）。M1 模块全部页面均无 `/ops/` 前缀。
+| 页面 ID | 名称 | Football 路由 | 关联 FR | permission |
+|---------|------|---------------|---------|------------|
+| P-M1-001 | IP 组管理 | `/ops/operations/ip-group` | FR-M1-001 | `oa:ip-group:list` |
+| P-M1-002 | 作者管理 | （IP 组详情 Tab「关联作者」） | FR-M1-002 | `oa:author:list` |
+| P-M1-003 | 账号分析 | `/ops/operations/account-analysis` | FR-M1-003 | `oa:account-analysis:list` |
+| P-M1-004 | 粉丝分析 | `/ops/operations/fans-analysis` | FR-M1-004 | `oa:fans-analysis:list` |
+| P-M1-005 | 作品分析 | （无独立菜单 · API 能力并入 P-M1-006） | FR-M1-005 | — |
+| P-M1-006 | 内部作品分析 | `/ops/operations/internal-content` | FR-M1-006 | `oa:internal-content:list` |
+| P-M1-007 | 人效盘点 | `/ops/operations/efficiency` | FR-M1-007 | `oa:efficiency:list` |
+| D-M1-001~003 | IP 组/作者/补录弹窗 | 同页 | FR-M1-001/002/006 | 同 FR |
+
+**HTTP 前缀 SSOT**：`/admin-api/ops/operations/**`（[`API-M1-运营管理.md`](../engineering/API-M1-运营管理.md) §0）。
+
+### 5.1.1 页级验收（关键 AC）
+
+**AC-M1-P001**（P-M1-001 IP 组树）
+- Given `oa:ip-group:list`
+- When 打开 `/ops/operations/ip-group` 并新建大组下小组
+- Then 树形展示大组/小组；删除含成员/账号时 **1502**（§4.1 AC · UX §3）
+
+**AC-M1-P003**（P-M1-003 账号分析）
+- When 切换平台 Tab 并选 `operatorUserId` `<UserSelect />` 筛选
+- Then `GET /admin-api/ops/operations/account-analysis/**` 刷新；图表 drill-down 可带 `accountId` 跳转粉丝分析（UX §5 · §10.1）
+
+**AC-M1-P006**（P-M1-006 内部作品 · 补录）
+- When 提交补录并组长审核通过/驳回
+- Then 补录状态机与 **AC-M1-006-2/3** 一致；`/works-analysis` 重定向至本页（UX §8）
+
+**AC-M1-P007**（P-M1-007 人效盘点）
+- When 切换按日/周/月维度
+- Then 列表聚合刷新（**AC-M1-007-2** · UX §9）
+
+### 5.1.2 嵌套面与弹窗锚点（2026-10-03）
+
+| 面 ID | 名称 | 入口 | PRD 锚点类型 |
+|-------|------|------|--------------|
+| P-M1-002 | 关联作者 | IP 组详情 Tab「关联作者」 | 可测 AC · 字段 **UX SSOT** §4 |
+| P-M1-004 | 粉丝分析 | `/ops/operations/fans-analysis` | 可测 AC |
+| P-M1-005 | 作品分析（无菜单） | 重定向至 P-M1-006 | **Spec-only**（能力并入内部作品） |
+| D-M1-001~003 | IP 组/作者/补录弹窗 | 同页 A 区 | 可测 AC · 字段 **UX SSOT** §3/§4/§8 |
+| S-M1-001 | IP 组 Tab（成员/账号/作者） | P-M1-001 页内 | **UX SSOT** §2 |
+
+**AC-M1-P002**（P-M1-002 作者 Tab）
+- Given 选中某 IP 组节点
+- When 切换 Tab「关联作者」并 [新增作者]
+- Then 须选 `<IpGroupTreeSelect />` + `<AccountSelect />` 主推号；列表 `GET /admin-api/ops/operations/author/**`（**AC-M1-002-*** · UX §4）
+
+**AC-M1-P004**（P-M1-004 粉丝分析）
+- Given 从账号分析带入 `accountId` 或手动筛选
+- When 切换日期与平台 Tab 并 [查询]
+- Then 趋势图与指标卡刷新；`GET /admin-api/ops/operations/fans-analysis/**`（**AC-M1-004-1** · UX §10.2）
+
+**AC-M1-P005**（P-M1-005 · 无独立菜单）
+- When 访问历史 `/works-analysis`
+- Then 重定向 P-M1-006（**AC-M1-006-7**）；**不**单独计 OPS 77 面菜单项
+
+**AC-M1-D001**（D-M1-001 IP 组弹窗）
+- When [新建大组/小组] 提交
+- Then 树刷新；删除含子节点/成员时 **1502**（UX §3 · **AC-M1-P001**）
 
 ### 5.2 关键状态（统一约定）
 
@@ -716,3 +764,12 @@ erDiagram
 - `REALNAME` ↔ `AUTHOR`：`AUTHOR.realname_id` 必须是启用/本租户的实名人（1501/1504 校验）
 - `REALNAME` ↔ `PHONE`：1:N 绑定关系
 - 详见 [`GLOBAL-CONVENTIONS.md § 3`](../engineering/GLOBAL-CONVENTIONS.md) (强关联铁律)
+
+---
+
+## CHANGELOG
+
+| 日期 | 说明 |
+|------|------|
+| 2026-10-03 | v1.2：§5.1.2 嵌套面/弹窗锚点（P-M1-002/004 · IP 组 Tab UX SSOT） |
+| 2026-10-02 | v1.1：§5.1 Football 路由 · §5.1.1 P-M1 关键页级 AC · 链 UX v1.2 |

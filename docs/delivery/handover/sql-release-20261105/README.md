@@ -17,6 +17,8 @@ Handover：**一库一文件**，从 SSOT 合并可重复执行的 ROI/OA 结构
 
 平台全量（含 Section 03 等例程）：`shenyu-ops-schema.sql` + `shenyu-ops-routines.sql`（或 DBA 已开 trust 时 `shenyu-ops-full.sql`）。详见 `RUNME.md`。
 
+Beta 联调（`dev-test-beta` + `110.42.49.224`）：测试库不授予 `shenyu-ops` 跨库 SELECT 时，须在 ops-server profile 配置 `system`/`member`/`pay` 独立数据源（见 `application-dev-test-beta.yaml`），**非**本 SQL 包可修复项。
+
 ## MySQL 5.7 / MariaDB 10.x 兼容性
 
 SSOT 可面向 MySQL 8 编写；`_build_sql_release_20261105.py` 写出前对合并结果做下列变换（生成物 collation 统一为 `utf8mb4_unicode_ci` / `utf8mb4_bin`，非 MySQL 8 默认 `utf8mb4_0900_*`）：
@@ -71,7 +73,7 @@ SSOT 可面向 MySQL 8 编写；`_build_sql_release_20261105.py` 写出前对合
 | `shenyu-ops-schema.sql` | shenyu-ops | 平台全量第一步：Section 01–03、05–07、09–14、14B 表/种子（无 DELIMITER） |
 | `shenyu-ops-routines.sql` | shenyu-ops | 平台第二步（须 trust）：函数/触发器 + Section 03 存储过程版列扩展 |
 | `shenyu-ops-full.sql` / `shenyu-ops.sql` | shenyu-ops | 完整单文件（schema + routines）；**仅** DBA 已开 trust 时使用 |
-| `shenyu-system.sql` | shenyu-system | 原生只读边界表 + `dict_roi_dimension` |
+| `shenyu-system.sql` | shenyu-system | 原生只读边界表 + `dict_roi_dimension` + **Section C** M5 财务 ROI + **Section D** M-Live 抖音投产菜单（6291–6295；侧栏仍由 roi-tools 注入） |
 
 ## 执行顺序
 

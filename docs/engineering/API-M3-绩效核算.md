@@ -1,15 +1,25 @@
 # API-M3-绩效核算
 
-> **版本**：v1.0 | 2026-06-07
+> **版本**：v1.1 | 2026-06-07 | 2026-10-02
 > **关联 PRD**：[`PRD-M3-绩效核算.md`](../product/PRD-M3-绩效核算.md)
 > **关联 UX**：[`UX-M3-绩效核算.md`](../product/UX-M3-绩效核算.md)
 > **关联全局规范**：[`GLOBAL-CONVENTIONS.md`](./GLOBAL-CONVENTIONS.md)
 
 ---
 
+
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新 Spec 与 `football-front` `src/api/ops/*.ts` 以 **`/ops/...`** 为准 |
+| **Controller 对照** | 本仓库未检出 `football-module-ops` 时，以 [`GAP-INVENTORY.md`](../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) + 2026-06 [`SPEC-VS-IMPL-报告-20260609.md`](../delivery/SPEC-VS-IMPL-报告-20260609.md) 为机械对照；**未复测**端点标 ⚠️ |
+| **Stub / Phase 2** | `/internal/**` 个人账号·三方关联 → [ADR-060](../adr/ADR-060-Phase2-stub-OOS-Accept.md) **Closed-Accept**（DeferredCutoverStub） |
+
 ## 1. 考核模板 API
 
-### 1.1 GET `/admin-api/oa/perf/template/list`
+### 1.1 GET `/admin-api/ops/perf/template/list`
 
 **请求参数**：
 
@@ -32,7 +42,7 @@
 }
 ```
 
-### 1.2 POST `/admin-api/oa/perf/template/create`
+### 1.2 POST `/admin-api/ops/perf/template/create`
 
 **请求体**：
 
@@ -66,11 +76,11 @@
 - 区间无重叠 + 无 gap
 - 同岗位 isActive 互斥（启用新模板自动停用旧）
 
-### 1.3 PUT `/admin-api/oa/perf/template/update`
+### 1.3 PUT `/admin-api/ops/perf/template/update`
 
 同 create + `id`。
 
-### 1.4 POST `/admin-api/oa/perf/template/activate`
+### 1.4 POST `/admin-api/ops/perf/template/activate`
 
 **请求体**：
 
@@ -82,7 +92,7 @@
 - 同岗位其他模板 `is_active=0`
 - 本模板 `is_active=1`
 
-### 1.5 GET `/admin-api/oa/perf/template/{id}/items`
+### 1.5 GET `/admin-api/ops/perf/template/{id}/items`
 
 **响应**：
 
@@ -105,7 +115,7 @@
 
 ## 2. 考核执行 API
 
-### 2.1 GET `/admin-api/oa/perf/record/list`
+### 2.1 GET `/admin-api/ops/perf/record/list`
 
 **请求参数**：
 
@@ -116,7 +126,7 @@
 | periodType | String | ❌ | `dict_perf_period` |
 | status | String | ❌ | `dict_perf_status` |
 
-### 2.2 POST `/admin-api/oa/perf/record/create`
+### 2.2 POST `/admin-api/ops/perf/record/create`
 
 **请求体**：
 
@@ -134,7 +144,7 @@
 - 同周期内已有记录 → 拒绝（错误码 2008）
 - 自动按 `targetUser.position` 匹配模板
 
-### 2.3 POST `/admin-api/oa/perf/record/calculate`
+### 2.3 POST `/admin-api/ops/perf/record/calculate`
 
 **请求体**：
 
@@ -147,7 +157,7 @@
 - 按 `score_standard` 算分
 - 写入 `oa_perf_item_record`
 
-### 2.4 PUT `/admin-api/oa/perf/record/adjust`
+### 2.4 PUT `/admin-api/ops/perf/record/adjust`
 
 **请求体**：
 
@@ -163,7 +173,7 @@
 - `|manual_adjustment| / |score| <= 20%`（错误码 2009）
 - 状态必须 = DRAFT
 
-### 2.5 GET `/admin-api/oa/perf/record/detail?id=xxx`
+### 2.5 GET `/admin-api/ops/perf/record/detail?id=xxx`
 
 **响应**：
 
@@ -206,7 +216,7 @@
 
 > **S-R27a**：`workflowStatus` / 审批流时间由 `status` + `create_time` / `update_time` 推导（无独立审批表）。
 
-### 2.6 POST `/admin-api/oa/perf/record/confirm`
+### 2.6 POST `/admin-api/ops/perf/record/confirm`
 
 **业务**：
 - 状态：DRAFT → CONFIRMED
@@ -216,7 +226,7 @@
 
 ## 3. 绩效结果 API
 
-### 3.1 GET `/admin-api/oa/perf/result/list`
+### 3.1 GET `/admin-api/ops/perf/result/list`
 
 **请求参数**：
 
@@ -232,7 +242,7 @@
 - 部门负责人：自动注入 `dept_id = 本部门`
 - 管理员/财务：全部
 
-### 3.2 GET `/admin-api/oa/perf/result/{userId}/trend`
+### 3.2 GET `/admin-api/ops/perf/result/{userId}/trend`
 
 **请求参数**：
 
@@ -275,7 +285,7 @@
 
 > `points` 与 `trends` 内容相同，兼容前端 `res.points || res.historyList`。
 
-### 3.3 POST `/admin-api/oa/perf/result/export`
+### 3.3 POST `/admin-api/ops/perf/result/export`
 
 **请求体**：
 
@@ -291,7 +301,7 @@
 
 ## 4. 订单归因 API
 
-### 4.1 GET `/admin-api/oa/order-attribution/list`
+### 4.1 GET `/admin-api/ops/order-attribution/list`
 
 **请求参数**：
 
@@ -302,7 +312,7 @@
 | startDate | Date | ✅ | - |
 | endDate | Date | ✅ | - |
 
-### 4.2 GET `/admin-api/oa/order-attribution/roi`
+### 4.2 GET `/admin-api/ops/order-attribution/roi`
 
 **请求参数**：同上
 
@@ -319,7 +329,7 @@
 }
 ```
 
-### 4.3 POST `/admin-api/oa/order-attribution/export`
+### 4.3 POST `/admin-api/ops/order-attribution/export`
 
 ---
 

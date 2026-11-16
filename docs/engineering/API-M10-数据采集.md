@@ -1,13 +1,23 @@
 # API-M10-数据采集
 
-> **版本**：v1.1 | 2026-06-24
+> **版本**：v1.1 | 2026-06-24 | 2026-10-02
 > **关联全局规范**：[`GLOBAL-CONVENTIONS.md`](./GLOBAL-CONVENTIONS.md)
 
 ---
 
+
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新 Spec 与 `football-front` `src/api/ops/*.ts` 以 **`/ops/...`** 为准 |
+| **Controller 对照** | 本仓库未检出 `football-module-ops` 时，以 [`GAP-INVENTORY.md`](../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) + 2026-06 [`SPEC-VS-IMPL-报告-20260609.md`](../delivery/SPEC-VS-IMPL-报告-20260609.md) 为机械对照；**未复测**端点标 ⚠️ |
+| **Stub / Phase 2** | `/internal/**` 个人账号·三方关联 → [ADR-060](../adr/ADR-060-Phase2-stub-OOS-Accept.md) **Closed-Accept**（DeferredCutoverStub） |
+
 ## 1. 采集任务 API
 
-### 1.1 GET `/admin-api/oa/collect/task/list`
+### 1.1 GET `/admin-api/ops/collect/task/list`
 
 | 参数 | 字典 |
 |------|------|
@@ -16,7 +26,7 @@
 | frequency | `dict_collect_frequency` |
 | status | `dict_collect_status` |
 
-### 1.2 POST `/admin-api/oa/collect/task/create`
+### 1.2 POST `/admin-api/ops/collect/task/create`
 
 **Channel-A 示例**：
 
@@ -52,18 +62,18 @@
 >
 > **`GET …/task/{id}/members` 响应字段**：`accountId` · **`accountName`（展示名，必填语义：oa 平台账号取 `oa_account.account_name`，公众号 mp SSOT 取 `mp_account.name`）** · `platformType` · `collectEnabled` · `createTime`。UI 以名称为主、编号为辅。
 
-### 1.3 PUT `/admin-api/oa/collect/task/update`
+### 1.3 PUT `/admin-api/ops/collect/task/update`
 
-### 1.4 DELETE `/admin-api/oa/collect/task/{id}`
+### 1.4 DELETE `/admin-api/ops/collect/task/{id}`
 
-### 1.5 POST `/admin-api/oa/collect/task/{id}/run`
+### 1.5 POST `/admin-api/ops/collect/task/{id}/run`
 
 **业务**：
 - 立即执行一次
 - 同步调用（v1.0 简化）
 - 记录到 `oa_collect_log`
 
-### 1.6 GET `/admin-api/oa/collect/log`
+### 1.6 GET `/admin-api/ops/collect/log`
 
 | 参数 | 字典 |
 |------|------|
@@ -71,7 +81,7 @@
 | status | `dict_collect_status`（含 `PARTIAL`） |
 | startDate / endDate | - |
 
-### 1.7 GET `/admin-api/oa/collect/log/{id}`
+### 1.7 GET `/admin-api/ops/collect/log/{id}`
 
 返回日志详情，含结构化 `result`（V120 `result_json`）。
 
@@ -112,9 +122,9 @@
 
 ## 2. 数据质量 API
 
-### 2.1 GET `/admin-api/oa/collect/quality/list`
+### 2.1 GET `/admin-api/ops/collect/quality/list`
 
-### 2.2 POST `/admin-api/oa/collect/quality/create`
+### 2.2 POST `/admin-api/ops/collect/quality/create`
 
 ```json
 {
@@ -131,13 +141,13 @@
 - `checkType` `@InDict(type="dict_quality_check_type")`
 - `level` `@InDict(type="dict_quality_level")`
 
-### 2.3 POST `/admin-api/oa/collect/quality/{id}/run`
+### 2.3 POST `/admin-api/ops/collect/quality/{id}/run`
 
 **业务**：
 - 执行质量检查
 - 返回合格率
 
-### 2.4 GET `/admin-api/oa/collect/quality/log`
+### 2.4 GET `/admin-api/ops/collect/quality/log`
 
 ---
 
@@ -145,7 +155,7 @@
 
 > 凭证 SSOT 在 M4 `oa_account`；本组 API 负责 import / bind / 探活。详见 [ADR-047](../adr/ADR-047-M4-平台账号凭证SSOT与Collector映射.md)。
 
-### 3.1 GET `/admin-api/oa/account/{oaAccountId}/collector-bind`
+### 3.1 GET `/admin-api/ops/account/{oaAccountId}/collector-bind`
 
 返回 `oa_collector_account_bind` 绑定状态（无 bind 时 `data` 为 `null`）。
 
@@ -159,17 +169,17 @@
 
 **权限**：`oa:account:list`
 
-### 3.2 POST `/admin-api/oa/account/{oaAccountId}/collector-bind`
+### 3.2 POST `/admin-api/ops/account/{oaAccountId}/collector-bind`
 
 从 M4 凭证组装 credential → 调用 collector `POST /api/v1/accounts/import` → 写入 bind 行。
 
 **业务**：MVP **不读** `app_secret_encrypted`（ADR-047 Q1）。
 
-### 3.3 POST `/admin-api/oa/account/{oaAccountId}/collector-bind/sync`
+### 3.3 POST `/admin-api/ops/account/{oaAccountId}/collector-bind/sync`
 
 凭证变更后同步至 collector（re-import / update credential）。
 
-### 3.4 POST `/admin-api/oa/account/{oaAccountId}/collector-bind/test-connection`
+### 3.4 POST `/admin-api/ops/account/{oaAccountId}/collector-bind/test-connection`
 
 探活：collector `GET /api/v1/accounts/health`，更新 `conn_status`。
 
@@ -184,7 +194,7 @@
 }
 ```
 
-### 3.5 POST `/admin-api/oa/collector-bind/batch-import`
+### 3.5 POST `/admin-api/ops/collector-bind/batch-import`
 
 租户内批量绑定：扫描 Channel-A 支持平台、凭证齐全且尚无 bind 的 `oa_account`，逐条 import。
 
@@ -216,9 +226,9 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| POST | `/admin-api/oa/account/{oaAccountId}/collector-bind/qr-login/start` | 返回 `sessionId`、`qrcodeBase64` |
-| GET | `/admin-api/oa/account/{oaAccountId}/collector-bind/qr-login/poll?sessionId=` | `status`: pending/scanned/confirmed/expired/error |
-| DELETE | `/admin-api/oa/account/{oaAccountId}/collector-bind/qr-login/cancel?sessionId=` | 取消会话 |
+| POST | `/admin-api/ops/account/{oaAccountId}/collector-bind/qr-login/start` | 返回 `sessionId`、`qrcodeBase64` |
+| GET | `/admin-api/ops/account/{oaAccountId}/collector-bind/qr-login/poll?sessionId=` | `status`: pending/scanned/confirmed/expired/error |
+| DELETE | `/admin-api/ops/account/{oaAccountId}/collector-bind/qr-login/cancel?sessionId=` | 取消会话 |
 
 **支持平台**：`WECHAT_OFFICIAL`、`WECHAT_VIDEO`、`DOUYIN`、`KUAISHOU`、`XIAOHONGSHU`。
 

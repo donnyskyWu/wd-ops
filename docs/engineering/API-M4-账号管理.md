@@ -1,18 +1,31 @@
 # API-M4-账号管理
 
-> **版本**：v1.1 | 2026-06-11
+> **版本**：v1.4 | 2026-10-02 | 2026-10-02
 > **关联 PRD**：[`PRD-M4-账号管理.md`](../product/PRD-M4-账号管理.md)
 > **关联 UX**：[`UX-M4-账号管理.md`](../product/UX-M4-账号管理.md)
+> **关联 ADR**：[ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md) · [ADR-078](../adr/ADR-078-M4-抖音快手双状态与登录密码.md) · [ADR-056](../adr/ADR-056-Football用户身份SSOT.md)
 > **关联全局规范**：[`GLOBAL-CONVENTIONS.md`](./GLOBAL-CONVENTIONS.md)
 > **🔴 核心模块**：强关联 + 数据字典 + 加密
 
 ---
 
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · ADR-058 D4） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新文档与前端 SSOT 以 **`/ops/...`** 相对路径为准（`football-front/apps/web-ele/src/api/ops/*.ts`） |
+| **Controller SSOT** | `football-module-ops-server/.../controller/{company,realname,phone,simcard,account}/` |
+| **分页参数** | 列表统一 `pageNo`（默认 1）+ `pageSize`（默认 10；平台账号列表前端常配 20） |
+| **用户 ID** | `holderUserId` / `operatorUserId` / `adminUserId` 等为 Football `system_users.id`；JSON 建议字符串（snowflake · ADR-056） |
+
+---
+
 ## 1. 公司管理 API
 
-### 1.1 GET `/admin-api/oa/company/list`
+### 1.1 GET `/admin-api/ops/company/list`
 
-### 1.2 POST `/admin-api/oa/company/create`
+### 1.2 POST `/admin-api/ops/company/create`
 
 **请求体** `CompanyCreateReq`：
 
@@ -35,7 +48,7 @@
 - `legalIdCard` AES-256 加密
 - `mpCapacityStandard` ≥ 0
 
-### 1.3 POST `/admin-api/oa/company/{id}/expand`
+### 1.3 POST `/admin-api/ops/company/{id}/expand`
 
 **请求体**：
 
@@ -50,7 +63,7 @@
 - `mp_capacity_standard = newCapacity`
 - 追加到 `expansion_history`
 
-### 1.4 GET `/admin-api/oa/company/{id}/mp-stats`
+### 1.4 GET `/admin-api/ops/company/{id}/mp-stats`
 
 **响应**：
 
@@ -71,13 +84,24 @@
 
 ## 2. 实名人管理 API
 
-### 2.1 GET `/admin-api/oa/internal/realname/list`
+### 2.1 GET `/admin-api/ops/realname/list`
 
-**响应字段脱敏**（视角色）：
-- 身份证：中间 4 位 → `****`
-- 手机：中间 4 位 → `****`
+**请求参数**：
 
-### 2.2 POST `/admin-api/oa/internal/realname/create`
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| realName | String | ❌ | 姓名模糊 |
+| companyId | Long | ❌ | 关联公司 |
+| status | String | ❌ | `dict_realname_status` |
+| pageNo | Integer | ❌ | 默认 1 |
+| pageSize | Integer | ❌ | 默认 10 |
+
+**响应**：`PageResult<RealnameRespVO>`。敏感字段 **服务端脱敏后下发**：
+- `idCardMasked`：身份证掩码
+- `phoneMasked`：手机掩码
+- 详情/编辑需权限与审计；**禁止**列表返回明文 `idCard`/`phone`
+
+### 2.2 POST `/admin-api/ops/realname/create`
 
 **请求体**：
 
@@ -97,9 +121,9 @@
 - `gender` `@InDict(type="dict_gender")`
 - `idCard` 18 位身份证正则 + AES-256 加密
 
-### 2.3 GET `/admin-api/oa/internal/realname/{id}/intermediaries`
+### 2.3 GET `/admin-api/ops/realname/{id}/intermediaries`
 
-### 2.4 POST `/admin-api/oa/internal/realname/{id}/intermediary`
+### 2.4 POST `/admin-api/ops/realname/{id}/intermediary`
 
 **请求体**：
 
@@ -118,7 +142,7 @@
 - `relationType` `@InDict(type="dict_intermediary_relation")`
 - `commissionRate` 0-100
 
-### 2.5 DELETE `/admin-api/oa/internal/realname/{id}`
+### 2.5 DELETE `/admin-api/ops/realname/{id}`
 
 **业务**：
 - 若被账号引用 → 错误码 1502
@@ -127,9 +151,9 @@
 
 ## 3. 手机管理 API
 
-### 3.1 GET `/admin-api/oa/internal/phone/list`
+### 3.1 GET `/admin-api/ops/phone/list`
 
-### 3.2 POST `/admin-api/oa/internal/phone/create`
+### 3.2 POST `/admin-api/ops/phone/create`
 
 **请求体**：
 
@@ -160,7 +184,7 @@
 
 ## 4. 手机卡管理 API
 
-### 4.1 GET `/admin-api/oa/internal/sim-card/list`
+### 4.1 GET `/admin-api/ops/sim-card/list`
 
 **响应**（含跨平台账号聚合字段）：
 
@@ -181,7 +205,7 @@
 }
 ```
 
-### 4.2 POST `/admin-api/oa/internal/sim-card/create`
+### 4.2 POST `/admin-api/ops/sim-card/create`
 
 **请求体**：
 
@@ -206,7 +230,7 @@
 - `assignedUserId` `@NotNull`（`<UserSelect />`）
 - `iccid` 加密
 
-### 4.3 GET `/admin-api/oa/internal/sim-card/{id}/linked-accounts`（⭐ v9.1 新增）
+### 4.3 GET `/admin-api/ops/sim-card/{id}/linked-accounts`（⭐ v9.1 新增）
 
 **请求参数**：
 
@@ -248,20 +272,27 @@
 
 ## 5. 平台账号管理 API（⭐⭐）
 
-### 5.1 GET `/admin-api/oa/internal/account/list`
+### 5.1 GET `/admin-api/ops/account/list`
 
-**请求参数**：
+**鉴权**：`@PreAuthorize` `ops:account:list` 或 `ops:platform-account:list`（DB 菜单过渡期仍可能显示 `oa:*` · ADR-058 D5）
+
+**请求参数**（与 `PlatformAccountController.list` 一致）：
 
 | 参数 | 类型 | 必填 | 字典 |
 |------|------|------|------|
 | platformType | String | ❌ | `dict_platform_type` |
-| accountType | String | ❌ | `dict_account_type` |
-| ipGroupId | Long | ❌ | - |
-| realnameId | Long | ❌ | - |
+| accountName | String | ❌ | 账号名模糊 |
 | companyId | Long | ❌ | - |
+| realnameId | Long | ❌ | - |
 | status | String | ❌ | `dict_account_status` |
+| pageNo | Integer | ❌ | 默认 1 |
+| pageSize | Integer | ❌ | 默认 10 |
 
-### 5.2 POST `/admin-api/oa/internal/account/create`（🔴 关键）
+> **列表 query（Spec 历史）**：旧稿含 `ipGroupId`、`accountType` 服务端筛选。**当前 `PlatformAccountController.list` 不支持**上述 query；`ipGroupId` / `accountType` 仅用于 create/update 体字段。前端 Tab 或客户端过滤见 UX-M4 §7.1 注记。
+
+**响应 enrich**（`AccountRespVO`）：`companyName`、`realName`、`ipGroupName`、`intermediaryName`、`holderUserName`、`operatorUserName`、`followerCount`、`workCount`、凭证存在性 `hasCookie`/`hasMpToken`/…、`hasPassword`（公众号/抖音快手密码是否已设）
+
+### 5.2 POST `/admin-api/ops/account/create`（🔴 关键）
 
 **请求体** `AccountCreateReq`：
 
@@ -322,17 +353,17 @@
 - `reason` 长度 5-200
 - 不满足 → 拒绝并返回错误码 1500
 
-### 5.3 PUT `/admin-api/oa/internal/account/update`
+### 5.3 PUT `/admin-api/ops/account/update`
 
 同 create + `id` + 可选 `forceReplace`。
 
-### 5.4 DELETE `/admin-api/oa/internal/account/{id}`
+### 5.4 DELETE `/admin-api/ops/account/{id}`
 
 **业务**：
 - 软删除（`status=0`）
 - 保留 90 天后物理删除
 
-### 5.5 POST `/admin-api/oa/internal/account/{id}/replace`
+### 5.5 POST `/admin-api/ops/account/{id}/replace`
 
 强制替换实名人/手机/手机卡：
 
@@ -401,9 +432,9 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/admin-api/oa/account/wechat-cert-renewal/list?accountId=` | 按公众号列续费记录 |
-| POST | `/admin-api/oa/account/wechat-cert-renewal/create` | 新增记录 |
-| DELETE | `/admin-api/oa/account/wechat-cert-renewal/{id}` | 删除（租户隔离） |
+| GET | `/admin-api/ops/account/wechat-cert-renewal/list?accountId=` | 按公众号列续费记录 |
+| POST | `/admin-api/ops/account/wechat-cert-renewal/create` | 新增记录 |
+| DELETE | `/admin-api/ops/account/wechat-cert-renewal/{id}` | 删除（租户隔离） |
 
 **Create 请求体**：
 
@@ -420,7 +451,7 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/admin-api/oa/account/{accountId}/mp-followers?pageNo=&pageSize=` | 分页查询 `oa_wechat_mp_follower`；**仅** `platformType=WECHAT_OFFICIAL` |
+| GET | `/admin-api/ops/account/{accountId}/mp-followers?pageNo=&pageSize=` | 分页查询 `oa_wechat_mp_follower`；**仅** `platformType=WECHAT_OFFICIAL` |
 
 **响应**（`PageResult`）：
 
@@ -444,11 +475,36 @@
 
 ---
 
-## 6. 个人账号 API
+## 5.8 抖音 / 快手扩展（ADR-078 · V205/V206）
 
-### 6.1 GET `/admin-api/oa/internal/personal-account/list`
+当 `platformType ∈ { DOUYIN, KUAISHOU }` 时，`AccountCreateReq` / `AccountUpdateReq` / `AccountRespVO` 额外字段：
 
-### 6.2 GET `/admin-api/oa/internal/personal-account/{id}`
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| holderUserId | Long | **持有人**（Football 用户 · V205）；Excel/表单「持有人」同语义，≠ `realnameId` |
+| holderUserName | String | 列表/详情 enrich |
+| operatorUserId | Long | **运营人**（V206 · Excel「运营人」） |
+| operatorUserName | String | enrich |
+| shortVideoStatus | String | Excel 原文，最长 128，**非** `@InDict` |
+| liveStatus | String | 同上 |
+| password | String | Create/Update 明文入参 → `password_encrypted`（AES-256，与公众号同列） |
+| hasPassword | Boolean | 响应：是否已设密码；列表/详情 **不** 回明文 |
+
+**实名人 `realnameId`**：合规档案；0928 导入可并行从持有人姓名建/链 `oa_realname`，**禁止**仅用 `realnameId` 代替 `holderUserId`（当 Excel 有持有人且可映射用户时 · ADR-078）。
+
+**详情 GET**：`/admin-api/ops/account/get?id=`（非 RESTful `/{id}`）。
+
+---
+
+## 6. 个人账号 API（Phase 2 · ADR-060 Closed-Accept）
+
+> **Football 路由（前端）**：`#/ops/internal/personal-account` · [`UX-M4` P-M4-010](../product/UX-M4-账号管理.md)  
+> **实现状态**：[`GAP-INVENTORY`](../../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) — **`/internal/**` 无真实 Controller**，现网为 `DeferredCutoverStubController`（奥创/M10 绑死 · Out of Scope Phase 1）。  
+> **规范路径（目标）**：`/admin-api/ops/internal/personal-account/**`；下文保留 **Spec 契约** 供 Phase 2，**勿**按已实现验收。
+
+### 6.1 GET `/admin-api/ops/internal/personal-account/list`
+
+### 6.2 GET `/admin-api/ops/internal/personal-account/{id}`
 
 **响应**（奥创接口脱敏）：
 
@@ -466,7 +522,7 @@
 }
 ```
 
-### 6.2.1 POST `/admin-api/oa/internal/personal-account/create`
+### 6.2.1 POST `/admin-api/ops/internal/personal-account/create`
 
 **请求体** `PersonalWechatCreateReq`：
 
@@ -483,11 +539,11 @@
 **校验**：
 - `contactPhone` 可选；若填写则 `^1[3-9]\d{9}$`（ADR-010，明文存储）
 
-### 6.2.2 PUT `/admin-api/oa/internal/personal-account/update`
+### 6.2.2 PUT `/admin-api/ops/internal/personal-account/update`
 
 同 create + `id`；`contactPhone` 可更新。
 
-### 6.3 POST `/admin-api/oa/internal/personal-account/api-config`
+### 6.3 POST `/admin-api/ops/internal/personal-account/api-config`
 
 **请求体**：
 
@@ -503,13 +559,13 @@
 
 **业务**：仅系统管理员可编辑；其他角色只读。
 
-### 6.4 GET `/admin-api/oa/internal/wework/list`
+### 6.4 GET `/admin-api/ops/internal/wework/list`
 
 企微**应用配置** CRUD：`/create` · `/update` · `/delete` · `/get`（Secret 脱敏展示）。
 
 ### 6.5 企微员工账号 API（S-08b）
 
-基路径：`/admin-api/oa/internal/wework/employee`  
+基路径：`/admin-api/ops/internal/wework/employee`  
 **实现**：`WeworkEmployeeController`
 
 > **鉴权说明**（Gate S2 对齐）：企微员工 CRUD **未加**方法级 `@PreAuthorize`，与 M4 其他写接口（个微/手机/实名人 create/update/delete）一致；依赖 Dev Token 登录 + `X-Tenant-Id` 租户隔离。list/get 同样无独立权限点，避免破坏既有 `M4PersonalAccountS08IT`。
@@ -575,9 +631,12 @@
 
 ---
 
-## 7. 三方关联 API
+## 7. 三方关联 API（Phase 2 · ADR-060 · 同 §6）
 
-### 7.1 POST `/admin-api/oa/internal/triple-rel/create`
+> **Football 路由**：`#/ops/internal/triple-rel`（隐藏菜单 · [`UX-M4` P-M4-011](../product/UX-M4-账号管理.md)）  
+> **实现**：DeferredCutoverStub · Phase 2
+
+### 7.1 POST `/admin-api/ops/internal/triple-rel/create`
 
 **请求体**：
 
@@ -589,7 +648,7 @@
 }
 ```
 
-### 7.2 GET `/admin-api/oa/internal/triple-rel/graph?userId=xxx`
+### 7.2 GET `/admin-api/ops/internal/triple-rel/graph?userId=xxx`
 
 **响应**：
 
@@ -624,6 +683,17 @@
 | 1504 | 跨租户访问禁止 |
 | 2006 | 同平台 account_id 重复 |
 | 2014 | 强制替换需 reason |
+
+---
+
+## CHANGELOG
+
+| 日期 | 版本 | 说明 |
+|------|------|------|
+| 2026-06-11 | v1.1 | 初稿 |
+| 2026-10-02 | v1.4 | §6–7 `/ops/internal/*` + ADR-060 stub 说明；UX 个人/三方路由 |
+| 2026-10-02 | v1.3 | §5.1 标注 list 不支持 `ipGroupId`/`accountType` query（Spec 历史） |
+| 2026-10-02 | v1.2 | 路径 SSOT 切 `/admin-api/ops/**`；实名人分页+掩码字段；平台账号 list 参数/enrich 对齐 `PlatformAccountController`；ADR-078 抖音/快手字段 |
 
 ---
 

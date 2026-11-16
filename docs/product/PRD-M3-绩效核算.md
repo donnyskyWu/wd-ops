@@ -3,8 +3,9 @@
 > **业务域**：M3 绩效核算
 > **功能模块**：考核模板 + 考核执行 + 绩效结果 + 订单归因
 > **详细设计章节**：5.12、5.13、5.14、5.15
-> **版本**：v1.0 | 2026-06-07
+> **版本**：v1.1 | 2026-10-02
 > **状态**：Draft
+> **关联 UX**：[`UX-M3-绩效核算.md`](./UX-M3-绩效核算.md)（v1.2 · 2026-10-02）
 > **全局规范**：[`docs/engineering/GLOBAL-CONVENTIONS.md`](./../engineering/GLOBAL-CONVENTIONS.md)
 
 ---
@@ -350,6 +351,46 @@
 | `oa_perf_record.target_user_id` | `sys_user` | `<UserSelect />` |
 | `oa_perf_record.period_type` | `dict_perf_period` | `<DictSelect dict-type="dict_perf_period" />` |
 | `oa_perf_record.status` | `dict_perf_status` | `<DictSelect dict-type="dict_perf_status" />` |
+
+---
+
+## 5.5 页面清单与页级 AC（UX v1.2 · 2026-10-02）
+
+| 页面 ID | 名称 | Football 路由 | FR |
+|---------|------|---------------|-----|
+| P-M3-001 | 考核模板 | `/ops/performance/perf-template` | FR-M3-001 |
+| P-M3-002 | 模板编辑 | 同页抽屉/弹窗 | FR-M3-001 |
+| P-M3-003 | 考核执行 | `/ops/performance/perf-execution` | FR-M3-002 |
+| P-M3-004 | 执行详情 | 同页 | FR-M3-002 |
+| P-M3-005 | 绩效结果 | `/ops/performance/perf-result` | FR-M3-003 |
+| P-M3-006 | 个人趋势 | 结果页抽屉 | FR-M3-003 |
+| P-M3-007 | 订单归因 | `/ops/performance/order-attribution` | FR-M3-004 |
+
+**HTTP 前缀 SSOT**：`/admin-api/ops/performance/**`（[`API-M3-绩效核算.md`](../engineering/API-M3-绩效核算.md) §0）。
+
+**AC-M3-P001**（P-M3-001/002 考核模板）
+- Given `oa:perf:list` 写权限
+- When 新建模板并配置指标权重合计=100% 后保存
+- Then 每岗位仅 1 生效模板（ADR-M3-002）；编辑抽屉字段与 UX §3 一致
+
+**AC-M3-P003**（P-M3-003/004 考核执行）
+- When 发起考核并对 MANUAL 指标录入得分
+- Then 自动算分 + 人工分合并；调整幅度 ±20% 校验（ADR-M3-001 · UX §4）
+
+**AC-M3-P005**（P-M3-005/006 绩效结果）
+- Given 运营人员角色
+- When 查看绩效结果列表并打开个人趋势抽屉
+- Then 仅可见本人记录；管理者可见本组/全部（§2.1 · UX §5–6）
+
+**AC-M3-P007**（P-M3-007 订单归因）
+- When 按 IP 组/账号/人员维度查询归因并导出
+- Then ROI 分子分母与 FR-M3-004 公式一致（UX §7）
+
+## CHANGELOG
+
+| 日期 | 说明 |
+|------|------|
+| 2026-10-02 | v1.1：§5.5 页表 + P-M3 关键 AC · Football 路由 |
 
 ---
 

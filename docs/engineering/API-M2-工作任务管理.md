@@ -3,7 +3,8 @@
 > **FR**：FR-M2-010  
 > **PRD**：[`PRD-M2-工作任务管理.md`](../product/PRD-M2-工作任务管理.md) v0.8  
 > **ADR**：[ADR-074](../adr/ADR-074-工作任务登记SOP全节点生成与营销计划绑定.md) · ADR-072 · [ADR-077](../adr/ADR-077-SOP内容生成节点文档类型与登记自动草稿AI.md) · [ADR-078](../adr/ADR-078-工作任务确认登记钉钉提醒执行人.md) · [ADR-079](../adr/ADR-079-任务完成工作说明与内容审核通过门禁.md) · [ADR-080](../adr/ADR-080-任务节点名称与执行页登记备注.md)  
-> **基路径**：`/admin-api/oa/work-task`
+> **基路径**：`/admin-api/ops/work-task`（前端 `#/api/ops/workTask.ts` 相对路径 `/ops/work-task/**`）
+> **版本**：v0.9 | 2026-10-02
 
 ---
 
@@ -11,18 +12,21 @@
 
 | 项 | 规则 |
 |----|------|
-| 鉴权 | Dev Token + `@PreAuthorize`；Tab1 写 `oa:work-task:register`；Tab2 读 `oa:work-task:manage` |
+| 鉴权 | Dev Token + `@PreAuthorize`；Tab1 写 `ops:work-task:register`（DB 过渡期可能仍为 `oa:work-task:*`） |
 | 租户 | 全接口 `tenant_id` 隔离（1504） |
 | 用户 ID | JSON 传字符串（snowflake）；写入 `FootballSystemUserValidator.resolveStorableUserId`（ADR-056） |
 | 错误码 | 1500–1504；营销计划无启用 SOP → **1502** |
+| IP 组长组列表 | **非** work-task 路径；见 §2.0 |
 
 ---
 
 ## 2. 登记 Sheet
 
-### GET `/led-ip-groups`
+### 2.0 GET `/admin-api/ops/ip-group/led`
 
-当前用户担任组长的 IP 组列表（封装 `getLedIpGroups`）。
+当前用户担任组长的 IP 组列表（`IpGroupController.ledGroups`）。前端 `getLedIpGroups()`；工作任务页 `IpGroupTreeSelect scope="led"`。
+
+~~GET `/led-ip-groups`~~（Spec 草案路径，**实现无**）。
 
 ### GET `/sheet/get-or-create`
 
@@ -45,11 +49,13 @@
 | competitionIdsJson | array | ✅ | ≥1 项；每项含 competitionId/competitionName/leagueName/matchTime |
 | authorId | string | ✅ | author_user.id |
 | assigneeId | string | — | **可选**审计；不参与 confirm assignee |
+| publishAccountId | long | — | 发布平台账号 `oa_account.id`（V205 · 登记行） |
 | workDate | date | ✅ | |
 | marketingPlan | string | ✅ | `@InDict dict_marketing_plan_type` |
 | isLive | int | ✅ | |
 | liveTime | time | △ | isLive=1 时 |
 | salesPlatform | string | ✅ | `@InDict dict_sales_platform` |
+| competitions | array | △ | 多赛事快照（优先于单行 `competitionId` · ADR-074） |
 
 **校验**：
 
@@ -59,6 +65,17 @@
 ### POST `/sheet/confirm`
 
 确认登记；sheet 须 `DRAFT`。
+
+**请求体** `WorkTaskSheetIdReq`：
+
+```json
+{
+  "sheetId": 123,
+  "assignmentIds": [1001, 1002]
+}
+```
+
+- `assignmentIds`：**必填**非空；仅对选中行生成/确认任务（行级 confirm）
 
 **流程（ADR-074）**：
 
@@ -90,22 +107,36 @@
 
 ### POST `/sheet/withdraw`
 
+请求体同 confirm（`sheetId` + `assignmentIds`）。
+
 | 条件 | 行为 |
 |------|------|
 | sheet.status = CONFIRMED | 允许 |
 | 关联 task 存在 IN_PROGRESS/COMPLETED | **1502** 禁止 |
 
-行为：取消未完成自动生成 Job；**删除**关联 `DRAFT` 内容（ADR-077 D13）；批量 `oa_task` → `CANCELLED` + `visible_in_list=0`；删 assignment_task 关联；sheet → `DRAFT`。
+行为：取消未完成自动生成 Job；**删除**关联 `DRAFT` 内容（ADR-077 D13）；选中行关联 `oa_task` → `CANCELLED` + `visible_in_list=0`；删 assignment_task 关联；未确认行保持 DRAFT。
+
+### POST `/sheet/merge-execution`
+
+请求体：`WorkTaskSheetIdReq`。将选中登记行并入同一 **执行合并组**（同营销计划 + 同作者；confirm 后共享任务集）。响应：`WorkTaskSheetVO`（行上 `executionGroupId` / `executionGroupIndex`）。
+
+### POST `/sheet/unmerge-execution`
+
+取消合并组（请求体同上）。
 
 ---
 
-## 3. 矩阵
+## 3. 矩阵与执行视图
 
 ### GET `/matrix`
 
-参数：`ipGroupId` / `ipGroupIds[]` · `dateFrom` · `dateTo` · `authorIds[]`
+参数（与 `WorkTaskController.getMatrix` 一致）：`workDate` · `dateFrom` · `dateTo` · `ipGroupIds[]`（**无** `authorIds` 服务端过滤 · 2026-10-02）
 
 响应结构见 PRD §4.3 `WorkTaskMatrixVO`。多赛事行：`matchName` 可为首场或「N 场」摘要。
+
+### GET `/execution`
+
+Tab「任务执行情况」：按赛事/营销计划/日期/IP 组筛选，返回 `List<WorkTaskExecutionRowVO>`（SOP 节点粒度：`nodeName`、`assigneeName`、`publishAccountName`、`status`、计划时段等）。
 
 ### GET `/matrix/summary`
 
@@ -119,7 +150,7 @@
 
 ## 4. SOP 模板扩展（FR-M2-001 · ADR-074 D2）
 
-SOP CRUD 基路径：`/admin-api/oa/sop-template`（现有 API 扩展）
+SOP CRUD 基路径：`/admin-api/ops/sop/template`（见 [`API-M2-内容生产.md`](./API-M2-内容生产.md) §1）
 
 | 字段 | 说明 |
 |------|------|
@@ -155,3 +186,4 @@ SOP CRUD 基路径：`/admin-api/oa/sop-template`（现有 API 扩展）
 | 2026-09-03 | ADR-079：任务完成规则见 `API-M2-内容生产` `complete` / `execute/complete`（工作说明 / 内容审核通过） |
 | 2026-09-03 | ADR-080：`TaskVO`/`TaskExecuteVO.nodeName` = SOP `node_name`；execute 增加登记备注四字段（见 `API-M2-内容生产` §2.6） |
 | 2026-09-04 | ADR-080：`TaskExecuteVO.workTaskRemark` 每场一段 `赛事-营销计划标签-是/否（时间）-销售平台标签；` |
+| 2026-10-02 | 基路径 `/admin-api/ops/work-task`；`led` → `/ops/ip-group/led`；confirm/withdraw 行级 `assignmentIds`；`merge/unmerge-execution`；GET `/execution`；`publishAccountId`（V205） |

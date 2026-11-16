@@ -1,10 +1,24 @@
 # API-M8-配置管理
 
-> **版本**：v2.1 | 2026-06-11（accountId 关联 + 企微/个微 Tab）
-> **PRD 映射**：`配置管理模块PRD.md` → 本契约（路径前缀 `/admin-api/oa/config`）
+> **版本**：v1.2 | 2026-10-03（§0.1 PRD §2.3 历史 `/oa` 对照 · `/ops` SSOT）
+> **PRD 映射**：`配置管理模块PRD.md` → 本契约（路径前缀 `/admin-api/ops/config`）
 > **ADR**：[`ADR-014`](../adr/ADR-014-M8-配置管理数据模型.md)
 
 ---
+
+
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新 Spec 与 `football-front` `src/api/ops/*.ts` 以 **`/ops/...`** 为准 |
+| **Controller 对照** | 本仓库未检出 `football-module-ops` 时，以 [`GAP-INVENTORY.md`](../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) + 2026-06 [`SPEC-VS-IMPL-报告-20260609.md`](../delivery/SPEC-VS-IMPL-报告-20260609.md) 为机械对照；**未复测**端点标 ⚠️ |
+| **Stub / Phase 2** | `/internal/**` 个人账号·三方关联 → [ADR-060](../adr/ADR-060-Phase2-stub-OOS-Accept.md) **Closed-Accept**（DeferredCutoverStub） |
+
+### 0.1 与 PRD §2.3 历史 `/oa/config` 的对照
+
+[`PRD-M8-配置管理.md`](../product/PRD-M8-配置管理.md) §2.3 第四列「历史 `/oa` 别名」仅用于存量 Gateway 代理；**本文档 §1–§9 路径均相对于 `/admin-api/ops/config`**（或 §1 企微 `/admin-api/ops/internal/wework`）。新端点、前端 `src/api/ops/config/*.ts`、OpenAPI 导出 **禁止** 再写 `/admin-api/oa/config/**` 为 SSOT。
 
 ## 1. 内部采集 `/internal-collect`
 
@@ -52,9 +66,9 @@ Body: `apiUrl`, `appId`, `appSecret`, `token`（AES 存储，响应脱敏）。
 
 | 方法 | 路径 |
 |------|------|
-| GET | `/admin-api/oa/internal/wework/list` |
-| POST | `/admin-api/oa/internal/wework/create` |
-| PUT | `/admin-api/oa/internal/wework/update` |
+| GET | `/admin-api/ops/internal/wework/list` |
+| POST | `/admin-api/ops/internal/wework/create` |
+| PUT | `/admin-api/ops/internal/wework/update` |
 
 数据表：`oa_wework_account`。前端组件：`WeworkAppConfigPanel`。
 
@@ -183,7 +197,7 @@ Body: `templateName`, `scene`/`type` `@InDict(dict_prompt_type)`, `promptContent
 
 ## 8. 元数据维护 `/metadata`（ADR-046 · FR-M8-008）
 
-前缀：`/admin-api/oa/metadata`
+前缀：`/admin-api/ops/metadata`
 
 | 方法 | 路径 | 权限 | 说明 |
 |------|------|------|------|

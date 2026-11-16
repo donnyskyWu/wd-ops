@@ -3,8 +3,10 @@
 > **业务域**：M6 数据分析
 > **功能模块**：指标管理 + 8 张报表 + 漏斗 + 自定义查询 + 大屏
 > **详细设计章节**：5.25、5.26、5.27、5.28、5.29、5.30、5.31
-> **版本**：v1.4 | 2026-08-26
+> **版本**：v1.7 | 2026-10-03
 > **状态**：Draft（报表/漏斗/自定义查询实现已对齐；直播时长 S-tier 2026-08-26）
+> **关联 UX**：[`UX-M6-数据分析.md`](./UX-M6-数据分析.md)（v1.6 · 2026-10-02）
+> **关联 API**：[`API-M6-数据分析.md`](../engineering/API-M6-数据分析.md)
 > **全局规范**：[`docs/engineering/GLOBAL-CONVENTIONS.md`](./../engineering/GLOBAL-CONVENTIONS.md)
 
 ---
@@ -325,6 +327,142 @@
 
 ---
 
+## 3.0 用户与权限（2026-10-02 · 对齐 UX v1.6）
+
+| 角色 | 典型能力 |
+|------|----------|
+| 系统管理员 / 运营管理者 | 指标 CRUD、全部报表、漏斗/查询发布、大屏配置 |
+| 数据分析师 | 指标只读 + 指标分析消费 + 报表/漏斗/查询执行；**无**大屏模板编辑 |
+| 财务 / 数据·财务 | P-M6-010 财务分析 + 成本/ROI 相关报表 |
+| 运营组长 / 运营 | 本 IP 组数据范围内的报表与大屏查看 |
+
+| 页面簇 | permission（菜单/API 锚点） |
+|--------|---------------------------|
+| P-M6-001 指标管理 | `oa:metric:list` |
+| P-M6-002~009 报表 | `oa:report:list`（各 Tab 共用菜单） |
+| P-M6-010 财务 | `oa:financial-analysis:list` |
+| P-M6-011~012 漏斗 | `oa:funnel:list` |
+| P-M6-013 自定义查询 | `oa:query:list` |
+| P-M6-014~015 大屏 | `oa:dashboard:view` · 配置 `oa:dashboard:config` |
+| P-M6-016 指标分析 | `oa:metric-analysis:list` |
+
+**HTTP 前缀 SSOT**：`/admin-api/ops/analysis/**`（见 [`API-M6-数据分析.md`](../engineering/API-M6-数据分析.md) §0）。
+
+---
+
+## 3.1 页面清单与 UX 交叉引用（对齐 UX-M6 v1.6）
+
+> **路由 SSOT**：[`OPS-MENU-ROUTE-INDEX.md`](../delivery/OPS-MENU-ROUTE-INDEX.md) · 字段/图表见 UX 各 §；本节 **P-M6-* + 可测 AC**。
+
+| 页面 ID | 名称 | Football 路由 | FR | UX 规格 |
+|---------|------|---------------|-----|---------|
+| P-M6-001 | 指标管理 | `/ops/analysis/metric` | FR-M6-001 | UX §3 |
+| P-M6-002 | 全平台账号视图 | `/ops/analysis/data-report`（Tab/独立视图） | FR-M6-002 | UX §4.1 |
+| P-M6-003 | 账号状态监控 | 同上 | FR-M6-002 | UX §4.2 |
+| P-M6-004 | 短视频产出 | 同上 | FR-M6-002 | UX §4.3 |
+| P-M6-005 | 直播时长 | 同上 | FR-M6-002 | UX §4.4 |
+| P-M6-006 | 账号成本分摊 | 同上 | FR-M6-002 | UX §4.5 |
+| P-M6-007 | ROI 分析报表 | 同上 | FR-M6-002 | UX §4.6 |
+| P-M6-008 | IP 团队人员配置 | 同上 | FR-M6-002 | UX §4.7 |
+| P-M6-009 | 账号异常预警 | 同上 | FR-M6-002 | UX §4.8 |
+| P-M6-010 | 总体财务分析 | `/ops/analysis/financial-analysis` | FR-M6-003 | UX §4.10 |
+| P-M6-011 | 预设漏斗 | `/ops/analysis/funnel-analysis` | FR-M6-004 | UX §5.1 |
+| P-M6-012 | 自定义漏斗 | 同上 | FR-M6-004 | UX §5.2 |
+| P-M6-013 | 自定义查询 | `/ops/analysis/custom-query` | FR-M6-005 | UX §6 |
+| P-M6-014 | 数据大屏 | `/ops/analysis/screen` | FR-M6-006 | UX §7 |
+| P-M6-015 | 大屏配置 | `/ops/analysis/screen-config` | FR-M6-007 | UX §8 |
+| P-M6-016 | 指标分析 | `/ops/analysis/metric-analysis` | FR-M6-001（消费） | UX §3.2 |
+
+### 3.1.1 页级验收（Given/When/Then）
+
+**AC-M6-001-P001**（P-M6-001 指标 CRUD）
+- Given `oa:metric:list` 写权限
+- When 新建指标并调用预览 `POST /admin-api/ops/metric/preview` 通过后保存
+- Then 指标编码租户内唯一；被引用指标删除返回 **1502**（**AC-M6-001-3**）
+
+**AC-M6-001-P016**（P-M6-016 指标分析 · 只读）
+- Given 租户内 ≥1 启用指标
+- When 在 `/ops/analysis/metric-analysis` 选指标 + 日期 + 可选 IP 组/平台
+- Then 展示趋势/对比与明细；**无**指标 CRUD 入口（UX §3.2）
+
+**AC-M6-002-P002**（P-M6-002 全平台账号视图）
+- When 在报表页选 IP 组/平台/日期并查询
+- Then `GET /admin-api/ops/report/unified-account/list`（或 UX §4.1 等价路径）；表格 snake_case + `<DictLabel />` 枚举列
+
+**AC-M6-002-P003**（P-M6-003 账号状态监控）
+- When 查询账号状态报表
+- Then 列表含状态/平台/账号维度字段；筛选变更后表格与汇总卡同步刷新（UX §4.2）
+
+**AC-M6-002-P004**（P-M6-004 短视频产出）
+- When 切换 `timeDimension` DAY/WEEK/MONTH 并查询
+- Then 产出统计与趋势图按维度聚合（UX §4.3）
+
+**AC-M6-002-P005**（P-M6-005 直播时长）
+- When 查询直播时长报表
+- Then 行为以 **AC-M6-002-4/5** 为准（作者维度 · 小时 · 无 peak_viewers 列）
+
+**AC-M6-002-P006**（P-M6-006 成本分摊）
+- When 选 IP 组 + 账期查询
+- Then 分摊列表与图表非空或展示规范空态；导出若启用则客户端 Excel（UX §4.5）
+
+**AC-M6-002-P007**（P-M6-007 ROI 报表）
+- When 选 `dict_roi_dimension` 维度查询
+- Then ROI 列表/趋势与 M5 公式一致（`pay_amount / cost`）；维度字典展示正确（UX §4.6）
+
+**AC-M6-002-P008**（P-M6-008 IP 团队配置）
+- When 查询团队配置报表
+- Then 展示 IP 组—人员/岗位配置矩阵；IP 组筛选生效（UX §4.7）
+
+**AC-M6-002-P009**（P-M6-009 异常预警）
+- When 打开预警 Tab 并筛选告警级别/状态
+- Then 列表字段含 `dict_alert_type` / `dict_alert_level` / `dict_alert_status`；行可跳转关联账号（UX §4.8）
+
+**AC-M6-002-P009b**（DataReport 8 Tab 兜底）
+- Given 进入 `/ops/analysis/data-report` 卡片导航或 8 Tab 老 URL
+- When 切换 Tab name（`unified-account` … `account-alert`）
+- Then 字段与 §4.1–4.8 独立视图一致（UX §4.9；新开发以独立 `Report*.vue` 为准）
+
+**AC-M6-003-P010**（P-M6-010 总体财务分析）
+- Given 财务分析菜单权限
+- When 打开 `/ops/analysis/financial-analysis` 并切换时间维度/账期
+- Then KPI 卡 + 图表与 `GET /admin-api/ops/financial/**` 一致（UX §4.10）
+
+**AC-M6-004-P011**（P-M6-011 预设漏斗）
+- Given 漏斗页 Tab=`preset`
+- When 选择预置漏斗类型（`dict_funnel_type`）并查询
+- Then 展示步骤转化率；4 组预置漏斗步骤与 FR-M6-004 表一致（UX §5.1 · **AC-M6-004-1**）
+
+**AC-M6-004-P012**（P-M6-012 自定义漏斗）
+- When 在 custom Tab 为每步选择已定义指标并保存漏斗
+- Then 步骤存 `metricId`；计算转化率；删除/停用需 confirm（UX §5.2 · **AC-M6-004-2**）
+
+**AC-M6-005-P013**（P-M6-013 自定义查询）
+- Given 页级 Tab「自定义查询」
+- When 配置 QueryBuilder 并 [试跑]
+- Then `POST /admin-api/ops/query/preview` 返回动态中文表头结果；保存后出现在「我的查询」Tab 并可 execute（UX §6 · **AC-M6-005-1/2**）
+
+**AC-M6-006-P014**（P-M6-014 数据大屏）
+- When 打开全屏大屏并变更顶栏日期/IP 组/平台
+- Then `GET /admin-api/ops/dashboard/{id}/data` 刷新；STAT 组件仅统计当天（**AC-M6-006-4**）；暗色主题 ECharts（UX §7）
+
+**AC-M6-007-P015**（P-M6-015 大屏配置）
+- Given `oa:dashboard:config`
+- When 编辑 METRIC/QUERY 组件并配置 layout `globalFilter` 日期/IP 组映射后保存
+- Then 右侧预览区筛选行为与 P-M6-014 全屏一致（**AC-M6-007-1/2** · UX §8）
+
+### 3.1.2 二级面锚点（2026-10-03）
+
+| 面 ID | 名称 | 入口 | PRD 锚点类型 |
+|-------|------|------|--------------|
+| S-M6-001 | 数据报表 8 Tab 子视图 | `/ops/analysis/data-report` | **AC-M6-002-P009b** |
+| D-M6-001 | 自定义漏斗编辑器 dialog | 漏斗页 custom Tab | 可测 AC · 步骤字段 **UX SSOT** §5.2 |
+
+**AC-M6-004-P012-D**（D-M6-001 漏斗编辑弹窗）
+- When 在自定义漏斗 Tab 点击 [新增漏斗] 或 [编辑]
+- Then dialog 内为每步选择已发布指标；保存后列表可见；无步骤拖拽 **不** 阻塞 P0（UX §5.2 · OPS-UX §5.4）
+
+---
+
 ## 4. 关联属性（🔴 必查）
 
 | 字段 | 选择器 |
@@ -345,7 +483,16 @@
 
 ---
 
-*下一步：UX / API / STATE / SLICES / CHECKLIST / TESTCASES。*
+## CHANGELOG
+
+| 日期 | 版本 | 说明 |
+|------|------|------|
+| 2026-10-03 | v1.7 | §3.1.2 二级面（D-M6-001 漏斗 dialog · S-M6-001 报表 Tab） |
+| 2026-10-02 | v1.6 | §3.0 用户与权限 · §3.1.1 P-M6-001~016 页级可测 AC（报表 Tab/财务/漏斗/查询/大屏） |
+| 2026-10-02 | v1.5 | §3.1 UX v1.6 页面对照；P-M6-016 指标分析 AC；P-M6-010 财务 AC 交叉引用 |
+| 2026-08-26 | v1.4 | 直播时长 S-tier · 作者维度 |
+
+*下一步：STATE / CHECKLIST / TESTCASES（与 §3.1.1 P-M6-* 对齐）。*
 
 ---
 

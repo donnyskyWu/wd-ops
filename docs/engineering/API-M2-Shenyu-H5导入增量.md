@@ -1,12 +1,22 @@
 # API-M2-内容生产 — Shenyu H5 导入 Profile 增量
 
-> **版本**：v1.0 | 2026-09-09  
+> **版本**：v1.1 | 2026-09-09 | 2026-10-02  
 > **状态**：**Accepted**（ADR-029 · OQ-M2-013 于 2026-09-09 闭合）  
-> **Base Path**：`/admin-api/oa`（Gateway 前缀以环境为准）  
+> **Base Path**：`/admin-api/ops`（Gateway 前缀以环境为准）  
 > **关联 ADR**：[ADR-029](../adr/ADR-029-M2-Shenyu-H5导入Profile.md)  
 > **Base Spec**：[API-M2-内容生产](./API-M2-内容生产.md) §6.7~§6.10
 
 ---
+
+
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新 Spec 与 `football-front` `src/api/ops/*.ts` 以 **`/ops/...`** 为准 |
+| **Controller 对照** | 本仓库未检出 `football-module-ops` 时，以 [`GAP-INVENTORY.md`](../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) + 2026-06 [`SPEC-VS-IMPL-报告-20260609.md`](../delivery/SPEC-VS-IMPL-报告-20260609.md) 为机械对照；**未复测**端点标 ⚠️ |
+| **Stub / Phase 2** | `/internal/**` 个人账号·三方关联 → [ADR-060](../adr/ADR-060-Phase2-stub-OOS-Accept.md) **Closed-Accept**（DeferredCutoverStub） |
 
 ## 1. 概述
 
@@ -45,7 +55,7 @@ Job / 模板 `source_type` 在 MHTML 成功创建时写 **`MHTML`**。
 
 ## 3. 端点
 
-### 3.1 POST `/admin-api/oa/layout-template/import-mhtml`（新增）
+### 3.1 POST `/admin-api/ops/layout-template/import-mhtml`（新增）
 
 **权限**：`@PreAuthorize("@ss.hasPermission('oa:layout-template:import')")`
 
@@ -78,7 +88,7 @@ Job / 模板 `source_type` 在 MHTML 成功创建时写 **`MHTML`**。
 
 ---
 
-### 3.2 POST `/admin-api/oa/layout-template/import-url`（扩展）
+### 3.2 POST `/admin-api/ops/layout-template/import-url`（扩展）
 
 **请求体增量**：
 
@@ -101,7 +111,7 @@ Job / 模板 `source_type` 在 MHTML 成功创建时写 **`MHTML`**。
 
 ---
 
-### 3.3 POST `/admin-api/oa/layout-template/import-paste`（扩展）
+### 3.3 POST `/admin-api/ops/layout-template/import-paste`（扩展）
 
 **请求体增量**：
 
@@ -115,7 +125,7 @@ Job / 模板 `source_type` 在 MHTML 成功创建时写 **`MHTML`**。
 
 ---
 
-### 3.4 POST `/admin-api/oa/layout-template/{id}/re-extract`（新增 · 迁移用）
+### 3.4 POST `/admin-api/ops/layout-template/{id}/re-extract`（新增 · 迁移用）
 
 **权限**：`oa:layout-template:update`
 
@@ -147,7 +157,7 @@ Job / 模板 `source_type` 在 MHTML 成功创建时写 **`MHTML`**。
 
 ---
 
-### 3.5 GET `/admin-api/oa/layout-template/import-job/{jobId}`（扩展）
+### 3.5 GET `/admin-api/ops/layout-template/import-job/{jobId}`（扩展）
 
 **响应** `LayoutImportJobVO` 增量字段：
 

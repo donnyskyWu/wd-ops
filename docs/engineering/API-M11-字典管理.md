@@ -1,10 +1,20 @@
 # API-M11-字典管理
 
-> **版本**：v1.0 | 2026-06-09
+> **版本**：v1.1 | 2026-06-09 | 2026-10-02
 > **关联 ADR**：[`ADR-006-字典查询端点与作者类型扩展.md`](../adr/ADR-006-字典查询端点与作者类型扩展.md)
 > **关联全局规范**：[`GLOBAL-CONVENTIONS.md`](./GLOBAL-CONVENTIONS.md)
 
 ---
+
+
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新 Spec 与 `football-front` `src/api/ops/*.ts` 以 **`/ops/...`** 为准 |
+| **Controller 对照** | 本仓库未检出 `football-module-ops` 时，以 [`GAP-INVENTORY.md`](../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) + 2026-06 [`SPEC-VS-IMPL-报告-20260609.md`](../delivery/SPEC-VS-IMPL-报告-20260609.md) 为机械对照；**未复测**端点标 ⚠️ |
+| **Stub / Phase 2** | `/internal/**` 个人账号·三方关联 → [ADR-060](../adr/ADR-060-Phase2-stub-OOS-Accept.md) **Closed-Accept**（DeferredCutoverStub） |
 
 ## 1. 概述
 
@@ -13,7 +23,7 @@
 | 项 | 值 |
 |----|----|
 | 控制器 | `DictController` |
-| 基础路径 | `/admin-api/oa/dict` |
+| 基础路径 | `/admin-api/ops/dict` |
 | 鉴权 | DevAuthFilter（ADR-003） |
 | 权限 | 已认证用户即可（不下放到匿名） |
 | 租户 | 不区分租户（字典为公共主数据） |
@@ -23,7 +33,7 @@
 
 ## 2. 接口
 
-### 2.1 GET `/admin-api/oa/dict/data`
+### 2.1 GET `/admin-api/ops/dict/data`
 
 **用途**：根据 `type` 查询字典项列表。
 
@@ -66,7 +76,7 @@
 
 ---
 
-### 2.2 GET `/admin-api/oa/dict/types`（辅助）
+### 2.2 GET `/admin-api/ops/dict/types`（辅助）
 
 **用途**：列出所有可用字典 type（用于前端"字典管理"页面或调试）。
 

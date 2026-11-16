@@ -1,6 +1,6 @@
 # UX-M1-运营管理
 
-> **版本**：v1.0 | 2026-06-07
+> **版本**：v1.2 | 2026-10-02
 > **关联 PRD**：`docs/product/PRD-M1-运营管理.md`
 > **适用模块**：M1 运营管理（5.1 ~ 5.7）
 > **设计原则**：按钮级规格 + 状态矩阵 + 角色适配
@@ -12,17 +12,26 @@
 > **实现技术栈**：[`TECH-CONSTRAINTS.md § 1.2`](../engineering/TECH-CONSTRAINTS.md)（Vue 3 + Element Plus）
 > **决策记录**：[`ADR-002`](../../adr/ADR-002-前端规范源选择.md)
 
+
+## 0. OPS 设计 SSOT
+
+> **设计规范**：[UX-OPS-设计规范.md](./UX-OPS-设计规范.md)  
+> **原型索引 / 截图 SSOT**：[UX-OPS-页面原型索引.md](./UX-OPS-页面原型索引.md)  
+> **Football 路由 SSOT**：[OPS-MENU-ROUTE-INDEX.md](../delivery/OPS-MENU-ROUTE-INDEX.md)
+
 ## 1. 页面清单
 
-| 页面 ID | 名称 | 路由 | 关联 FR | 进入权限 |
-|---------|------|------|---------|----------|
-| P-M1-001 | IP 组管理（树形） | `/ops/ip-group` | FR-M1-001 | IP 组-查看 |
-| P-M1-002 | 作者管理 | `/ops/author` | FR-M1-002 | 作者-查看 |
-| P-M1-003 | 账号分析 | `/ops/account-analysis` | FR-M1-003 | 账号分析-查看 |
-| P-M1-004 | 粉丝分析 | `/ops/follower-analysis` | FR-M1-004 | 粉丝分析-查看 |
-| P-M1-005 | 作品分析 | `/ops/content-analysis` | FR-M1-005 | 作品分析-查看 |
-| P-M1-006 | 内部内容分析 | `/ops/internal-content` | FR-M1-006 | 内部内容-查看 |
-| P-M1-007 | 人效盘点 | `/ops/productivity` | FR-M1-007 | 人效-查看 |
+> **路由列 SSOT**：[`OPS-MENU-ROUTE-INDEX`](../delivery/OPS-MENU-ROUTE-INDEX.md)「Football 完整路由」。作者无独立菜单项，主入口为 IP 组详情 Tab「关联作者」。
+
+| 页面 ID | 名称 | Football 路由 | standalone（历史） | 关联 FR | permission |
+|---------|------|---------------|-------------------|---------|------------|
+| P-M1-001 | IP 组管理 | `/ops/operations/ip-group` | `/ip-group` | FR-M1-001 | `oa:ip-group:list` |
+| P-M1-002 | 作者管理 | （嵌套 · 见 IP 组详情 Tab） | `/author` | FR-M1-002 | `oa:author:list` |
+| P-M1-003 | 账号分析 | `/ops/operations/account-analysis` | `/account-analysis` | FR-M1-003 | `oa:account-analysis:list` |
+| P-M1-004 | 粉丝分析 | `/ops/operations/fans-analysis` | `/fans-analysis` | FR-M1-004 | `oa:fans-analysis:list` |
+| P-M1-005 | 作品分析 | （API `content-analysis` · 无独立菜单） | `/content-analysis` | FR-M1-005 | — |
+| P-M1-006 | 内部作品分析 | `/ops/operations/internal-content` | `/internal-content` | FR-M1-006 | `oa:internal-content:list` |
+| P-M1-007 | 人效盘点 | `/ops/operations/efficiency` | `/efficiency` | FR-M1-007 | `oa:efficiency:list` |
 
 ---
 
@@ -403,6 +412,48 @@ M1 IP 组 → M1 账号 → M4 实名人（强关联）
 | 1504 | 跨租户访问禁止 |
 
 详见 [`GLOBAL-CONVENTIONS.md § 5.3`](../engineering/GLOBAL-CONVENTIONS.md)
+
+---
+
+## 10. 薄页补全（DOC-UX-PAGE-FULL-01 · Vue/API 对齐）
+
+> **API 前缀**：`/admin-api/ops/operations/**`（[`API-M1-运营管理.md`](../engineering/API-M1-运营管理.md)）
+
+### 10.1 P-M1-003 账号分析
+
+| 项 | 规格 |
+|----|------|
+| Vue | `ops/operations/AccountAnalysis.vue` |
+| B | IP 组 · 关键词 · 状态 · 实名人 · **运营人**(`UserSelect` → `operatorUserId`) · 平台 Tab |
+| C 列 | 账号 · IP 组 · 粉丝 · 作品数 · 状态 · 实名人 · 运营人 · 操作(粉丝/作品链) |
+| 图表 drill-down | Tab 切换刷新 list · 行链跳转 `#/ops/operations/fans-analysis?accountId=` |
+| API | `GET .../operations/account-analysis/list` · 导出 list 全量 Excel |
+
+### 10.2 P-M1-004 粉丝分析
+
+| B | IP 组 · 平台 · 日期 · 时间维度(DAY/WEEK/MONTH) · 快捷 7/30 日 |
+| C | 5 KPI 卡 · 趋势折线 · 聚合表（账号/IP 组维度） |
+| 筛选联动 | 改 IP 组 → 重置账号维度假选 · 导出需 confirm「当前筛选结果」 |
+| API | `GET .../operations/fans-analysis/stats` · `.../trend` · `.../list` |
+
+### 10.3 P-M1-006 内部作品分析
+
+| C 列 | 标题 · 账号 · IP 组 · 发布时间 · 阅读/点赞/评论/转发 · 爆款标签 · 数据来源标签 · 操作(详情/补录) |
+| 抽屉 | 指标描述 + 互动趋势图（日期 7d/30d） |
+| API | `GET .../operations/internal-content/list` · 补录 `POST .../internal-content/supplement` |
+
+### 10.4 P-M1-007 人效盘点
+
+| C 列 | 经办人 · IP 组 · 岗位 · 任务完成/进行/超时 · 完成率 · 账号成本 · 营收 · ROI · 内容产出 · 均播放 · 爆款数 · 展开 |
+| 展开 | §9.2 四 Card（任务/财务/内容/趋势） |
+| API | `GET .../operations/efficiency/list` · 展开详情 `GET .../efficiency/{userId}/detail` |
+
+## CHANGELOG
+
+| 日期 | 说明 |
+|------|------|
+| 2026-10-02 | v1.2：§10 四页列/筛选/API/联动补全 |
+| 2026-06-07 | v1.1：初版控件级 |
 
 ---
 

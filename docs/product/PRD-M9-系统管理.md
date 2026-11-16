@@ -3,7 +3,8 @@
 > **业务域**：M9 系统管理
 > **功能模块**：用户 + 角色 + 租户 + 字典 + 日志 + 消息
 > **详细设计章节**：5.35
-> **版本**：v1.3 | 2026-06-15
+> **版本**：v1.5 | 2026-10-03
+> **关联 UX**：[`UX-M9-系统管理.md`](./UX-M9-系统管理.md)（v1.1 · OPS §10）
 > **全局规范**：[`docs/engineering/GLOBAL-CONVENTIONS.md`](./../engineering/GLOBAL-CONVENTIONS.md)
 
 ---
@@ -119,7 +120,42 @@
 
 ---
 
-## 4. 关联属性
+## 4. OPS 壳内页面（Football `#/ops/system-oa/*` · UX §10）
+
+> Football 原生 `/system/*` 用户/角色/字典等仍属 FR-M9-001~006；下列为 **OPS 业务区** 挂载页，路由见 [`OPS-MENU-ROUTE-INDEX.md`](../delivery/OPS-MENU-ROUTE-INDEX.md)。
+
+| 页面 ID | 名称 | Football 路由 | FR | permission |
+|---------|------|---------------|-----|------------|
+| P-M9-OPS-001 | 消息管理 | `/ops/system-oa/system-message` | FR-M9-007 | `oa:message:list` |
+| P-M9-OPS-002 | 系统参数 | `/ops/system-oa/system-param` | FR-M9-004 | `oa:param:list` |
+
+**HTTP 前缀 SSOT**：`/admin-api/ops/system-message/**` · `/admin-api/ops/system-param/**`（[`API-M9-系统管理.md`](../engineering/API-M9-系统管理.md) §0）。
+
+**AC-M9-OPS-P001**（P-M9-OPS-001 消息管理）
+- Given `oa:message:list`
+- When 切换 Tab（全部/预警/系统/业务）并 [发送消息]
+- Then 列表分页；发送弹窗须选接收人（UserSelect）+ 渠道；删除前 `MessageBox.confirm`；FAILED 状态 Tag 可见（UX §10.1）
+
+**AC-M9-OPS-P002**（P-M9-OPS-002 系统参数）
+- When 切换 Tab（基础/采集/AI/钉钉/通知/内容审核）并编辑参数
+- Then `paramKey` 编辑态禁用；内容审核 Tab 内 `review.role.*` 用角色下拉；敏感值展示 `****`（UX §10.2 · 与 M2 二级审核参数联动 ADR-017）
+
+**AC-M9-OPS-P002-D**（D-M9-001 参数编辑 dialog · 二级面）
+- When 在参数列表点击 [编辑]
+- Then 弹窗加载 `GET /admin-api/ops/system-param/get?id=`；保存 `PUT .../update`；取消不脏写列表（UX §10.2 · [`OPS-UX-PAGE-COVERAGE`](../../delivery/OPS-UX-PAGE-COVERAGE-20261002.md) §4）
+
+### 4.1 Football `/system/*` 域（不在 OPS 77 面）
+
+| 范围 | FR | PRD 锚点类型 | 说明 |
+|------|-----|--------------|------|
+| 用户/角色/菜单/租户/字典/日志等 | FR-M9-001~006 | **Football 原生 SSOT** | 路由 `#/system/*`；**不计入** OPS 77 面 UX 审计 |
+| OPS 挂载消息/参数 | P-M9-OPS-001~002 | 可测 AC §4 | 上表 |
+
+- **Gate 验收**：OPS Phase 1 P0 仅强制 **P-M9-OPS-001/002**；`/system/*` 能力沿用 Football 平台既有 FR/AC（本章 §3 FR-M9-001~006 摘要），字段级见 **UX-M9 §1–§9**（非 OPS 壳线框）。
+
+---
+
+## 5. 关联属性
 
 | 字段 | 字典 |
 |------|------|
@@ -130,6 +166,13 @@
 | `yesNo` | `dict_yes_no` |
 | `gender` | `dict_gender` |
 
+## CHANGELOG
+
+| 日期 | 说明 |
+|------|------|
+| 2026-10-03 | v1.5：§4.1 Football `/system/*` 与 OPS 77 面边界 · D-M9-001 参数 dialog AC |
+| 2026-10-02 | v1.4：§4 OPS 消息/参数页表 + 可测 AC（UX §10） |
+
 ---
 
-*下一步：UX / API / STATE / SLICES / CHECKLIST / TESTCASES。*
+*下一步：STATE / SLICES / CHECKLIST / TESTCASES（Football `/system/*` 域另册）。*

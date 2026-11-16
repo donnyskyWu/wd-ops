@@ -1,18 +1,28 @@
 # API-M5-财务管理
 
-> **版本**：v1.0 | 2026-06-07
+> **版本**：v1.1 | 2026-06-07 | 2026-10-02
 > **关联 PRD**：[`PRD-M5-财务管理.md`](../product/PRD-M5-财务管理.md)
 > **关联全局规范**：[`GLOBAL-CONVENTIONS.md`](./GLOBAL-CONVENTIONS.md)
 
 ---
 
+
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新 Spec 与 `football-front` `src/api/ops/*.ts` 以 **`/ops/...`** 为准 |
+| **Controller 对照** | 本仓库未检出 `football-module-ops` 时，以 [`GAP-INVENTORY.md`](../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) + 2026-06 [`SPEC-VS-IMPL-报告-20260609.md`](../delivery/SPEC-VS-IMPL-报告-20260609.md) 为机械对照；**未复测**端点标 ⚠️ |
+| **Stub / Phase 2** | `/internal/**` 个人账号·三方关联 → [ADR-060](../adr/ADR-060-Phase2-stub-OOS-Accept.md) **Closed-Accept**（DeferredCutoverStub） |
+
 ## 1. 账号成本 API
 
 > **前端聚合**（2026-06-11）：`AccountCostManage` 并行调用账号列表 API + 本节 cost/list，按 `accountId` 汇总 `PURCHASE` 与过程成本；平台筛选在账号列表侧完成。
 
-### 1.1 GET `/admin-api/oa/finance/cost/list`
+### 1.1 GET `/admin-api/ops/finance/cost/list`
 
-### 1.2 POST `/admin-api/oa/finance/cost/create`
+### 1.2 POST `/admin-api/ops/finance/cost/create`
 
 **请求体**：
 
@@ -36,15 +46,15 @@
 - `payMethod` `@InDict(type="dict_cost_pay_method")`
 - `period` `@InDict(type="dict_cost_period")`
 
-### 1.3 PUT `/admin-api/oa/finance/cost/update`
+### 1.3 PUT `/admin-api/ops/finance/cost/update`
 
-### 1.4 DELETE `/admin-api/oa/finance/cost/{id}`
+### 1.4 DELETE `/admin-api/ops/finance/cost/{id}`
 
 ---
 
 ## 2. ROI API
 
-### 2.1 GET `/admin-api/oa/finance/roi/analysis`
+### 2.1 GET `/admin-api/ops/finance/roi/analysis`
 
 **请求参数**：
 
@@ -69,9 +79,9 @@
 }
 ```
 
-### 2.2 GET `/admin-api/oa/finance/roi/trend`
+### 2.2 GET `/admin-api/ops/finance/roi/trend`
 
-### 2.3 GET `/admin-api/oa/finance/roi/breakdown`
+### 2.3 GET `/admin-api/ops/finance/roi/breakdown`
 
 **响应**（成本结构）：
 
@@ -86,7 +96,7 @@
 }
 ```
 
-### 2.4 POST `/admin-api/oa/finance/roi/export`
+### 2.4 POST `/admin-api/ops/finance/roi/export`
 
 ---
 

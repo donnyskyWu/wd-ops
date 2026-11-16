@@ -150,6 +150,17 @@
 4. **路径不一致**：E2E 备注含 ⚠️ 时，以 **seed 嵌套路由** 为准写用例；同步提缺陷修正 CSV / Football 路由注册。
 5. **隐藏/详情页**：本表仅含 system_menu 6100–6999；子页面（如 `/content/edit`）见 [`oa-menu-permission-map.csv`](./oa-menu-permission-map.csv) 中 `hide_in_menu=Y` 行。
 
+## Football 运行时注入路由（非 seed 6100–6999）
+
+以下路由由 Football 前端在运行时挂载（见 `football-front/apps/web-ele/src/router/roi-tools.ts`），**不在** `seed-oa-system-menu.sql` 6100–6999 索引内；E2E 与 PRD 以本表为准。
+
+| 名称 | Football 完整路由 | component | 菜单挂载 | permission / 鉴权 | 关联 PRD |
+| --- | --- | --- | --- | --- | --- |
+| 抖音投产管理 | `/ops/roi` | `ops/roi/index` | **直播**（`/live`）子项 · 标题「抖音投产管理」 | `GET /admin-api/ops/roi/bootstrap` → `capabilities`（非单一 `oa:*` 菜单码） | [`PRD-M-Live-抖音投产管理.md`](../product/PRD-M-Live-抖音投产管理.md) |
+| 人事OA审批 | `/ops/hr-oa` | `ops/hr-oa/index` | 顶级 push（同文件） | （人事域 · 与投产 finance OA 区分） | — |
+
+> **勿与 M5 混淆**：`/ops/finance/roi-analysis`（menu 6147 · `oa:roi:list`）为 **M5 ROI 分析**；路径 `/ops/roi` 为 **M-Live 抖音投产管理**。
+
 ## 一级分组速查（6101–6110）
 
 | menu_id | 分组 | path 段 |

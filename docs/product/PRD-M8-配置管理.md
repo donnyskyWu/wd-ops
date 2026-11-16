@@ -4,7 +4,8 @@
 > **合并来源**：`配置管理模块PRD.md` v1.0 → 本文档（SSOT）
 > **数据模型 ADR**：[`ADR-014`](../adr/ADR-014-M8-配置管理数据模型.md)
 > **API 规格**：[`API-M8-配置管理.md`](../engineering/API-M8-配置管理.md)
-> **版本**：v2.2 | 2026-06-11（根 PRD 全量合并 + 实现对齐）
+> **版本**：v2.4 | 2026-10-03（§2.3 `/ops` SSOT 澄清 · §2.4 九页页级 AC）
+> **关联 UX**：[`UX-M8-配置管理.md`](./UX-M8-配置管理.md)（v2.2 · 2026-10-02）
 > **全局规范**：[`GLOBAL-CONVENTIONS.md`](../engineering/GLOBAL-CONVENTIONS.md)
 
 ---
@@ -75,22 +76,83 @@
 
 ### 2.3 实现映射（必读）
 
-根 PRD 示例路径 `/api/config/*`、表名 `config_*` **不采用**。实现见 ADR-014：
+根 PRD 示例路径 `/api/config/*`、表名 `config_*` **不采用**。实现见 ADR-014。
 
-| PRD 概念 | 实现表 | API 前缀 |
-|----------|--------|----------|
-| `config_internal_account` | `oa_collect_config` (INTERNAL) + `account_id` | `/admin-api/oa/config/internal-collect/*` |
-| `config_aocreate_api` | `oa_aocreate_api` | `/admin-api/oa/config/internal-collect/aocreate` |
-| 企微应用 | `oa_wework_account` | `/admin-api/oa/internal/wework/*` |
-| `config_external_account` | `oa_collect_config` (EXTERNAL, sub_type=account) | `/admin-api/oa/config/external-collect/*` |
-| `config_tenant_collector_credential` | `oa_tenant_collector_credential` | `/admin-api/oa/config/tenant-credential/*`（P1+） |
-| `config_keyword` | `oa_config_keyword` | `/admin-api/oa/config/external-collect/keyword/*` |
-| `config_order_db` | `oa_collect_config` (GENERAL) | `/admin-api/oa/config/order-collect/*` |
-| 外部数据源 | `oa_collect_config` (EXTERNAL_SOURCE) | `/admin-api/oa/config/external-source/*` |
-| 四类阈值 | `oa_threshold_config` | `/admin-api/oa/config/threshold/*` |
-| `config_ai_model` | `oa_ai_model_config` | `/admin-api/oa/config/ai-model/*` |
-| `config_ai_prompt` | `oa_ai_prompt_config` | `/admin-api/oa/config/ai-prompt/*` |
-| `config_metadata` | `sys_metadata_entity` + `sys_metadata_field` | `/admin-api/oa/metadata/*` |
+| PRD 概念 | 实现表 | **OPS API SSOT**（Gateway · ADR-058） | 历史 `/oa` 别名（勿新写） |
+|----------|--------|--------------------------------------|-------------------------|
+| `config_internal_account` | `oa_collect_config` (INTERNAL) + `account_id` | `/admin-api/ops/config/internal-collect/*` | `/admin-api/oa/config/internal-collect/*` |
+| `config_aocreate_api` | `oa_aocreate_api` | `/admin-api/ops/config/internal-collect/aocreate` | 同上路径前缀 `/oa/` |
+| 企微应用 | `oa_wework_account` | `/admin-api/ops/internal/wework/*` | `/admin-api/oa/internal/wework/*` |
+| `config_external_account` | `oa_collect_config` (EXTERNAL, sub_type=account) | `/admin-api/ops/config/external-collect/*` | `/admin-api/oa/config/external-collect/*` |
+| `config_tenant_collector_credential` | `oa_tenant_collector_credential` | `/admin-api/ops/config/tenant-credential/*`（P1+） | `/admin-api/oa/config/tenant-credential/*` |
+| `config_keyword` | `oa_config_keyword` | `/admin-api/ops/config/external-collect/keyword/*` | `/admin-api/oa/config/.../keyword/*` |
+| `config_order_db` | `oa_collect_config` (GENERAL) | `/admin-api/ops/config/order-collect/*` | `/admin-api/oa/config/order-collect/*` |
+| 外部数据源 | `oa_collect_config` (EXTERNAL_SOURCE) | `/admin-api/ops/config/external-source/*` | `/admin-api/oa/config/external-source/*` |
+| 四类阈值 | `oa_threshold_config` | `/admin-api/ops/config/threshold/*` | `/admin-api/oa/config/threshold/*` |
+| `config_ai_model` | `oa_ai_model_config` | `/admin-api/ops/config/ai-model/*` | `/admin-api/oa/config/ai-model/*` |
+| `config_ai_prompt` | `oa_ai_prompt_config` | `/admin-api/ops/config/ai-prompt/*` | `/admin-api/oa/config/ai-prompt/*` |
+| `config_metadata` | `sys_metadata_entity` + `sys_metadata_field` | `/admin-api/ops/metadata/*` | `/admin-api/oa/metadata/*` |
+
+> **读法**：第三列 = **唯一 Spec/实现 SSOT**（[`API-M8-配置管理.md`](../engineering/API-M8-配置管理.md) §0–§9 · `football-front` `src/api/ops/config/*.ts`）。第四列仅作存量 Gateway 代理对照。页面字段 SSOT：**UX-M8** §8。
+
+### 2.4 UX v2.2 菜单页对照（2026-10-02）
+
+| 菜单页 | Football 路由 | FR | UX 完整规格 | 验收锚点 |
+|--------|---------------|-----|-------------|----------|
+| 内部采集配置 | `/ops/config/config-internal-collect` | FR-M8-001 | UX §8.1 | §3.1 · CFG-001~009 |
+| 外部采集配置 | `/ops/config/config-external-collect` | FR-M8-002 | UX §8.2 | §3.2 · CFG-010~013a |
+| 外部数据配置 | `/ops/config/config-external-data` | FR-M8-003 | UX §8.3 | §3.3 · CFG-014~016 |
+| 订单采集配置 | `/ops/config/config-order-collect` | FR-M8-004 | UX §8.4 | §3.4 · CFG-017~019 |
+| 阈值规则配置 | `/ops/config/config-threshold` | FR-M8-005 | UX §8.5 | §3.5 · CFG-020~024 |
+| AI 模型配置 | `/ops/config/config-ai-model` | FR-M8-006 | UX §8.6 | §3.6 · CFG-025~030 |
+| AI 提示词配置 | `/ops/config/config-ai-prompt` | FR-M8-007 | UX §8.7 | §3.7 · CFG-031~036 |
+| 元数据维护 | `/ops/config/config-metadata` | FR-M8-008 | UX §8.8 | §3.8 · AC-M8-008-1 |
+
+**AC-M8-UX-1**（九页菜单可达）
+- Given 用户具备对应 `oa:config:*` / `oa:metadata:query` 权限
+- When 从 OPS 侧栏进入上表任一路由
+- Then 页面布局/Tab/表格列与 [`UX-M8`](./UX-M8-配置管理.md) 对应 §8.x 一致；CFG 级业务规则仍以本章 §3 为准
+
+### 2.4.1 九页页级验收（交叉 UX §8 · 2026-10-02）
+
+> API 契约 SSOT：[`API-M8-配置管理.md`](../engineering/API-M8-配置管理.md) §0 **`/admin-api/ops/**`**；§2.3 表内 `/oa/config` 仅历史映射。
+
+**AC-M8-P001**（内部采集 · P-M8-001 / UX §8.1）
+- When 切换平台 Tab 并 [新增] 选择 `<AccountSelect />` 绑定 M4 账号
+- Then 列表 join 展示 `accountName`（BR-M8-006）；企微/个微 Tab 分别走 `WeworkAppConfigPanel` / 奥创表单（CFG-008a/b）
+
+**AC-M8-P002**（外部采集 · §8.2）
+- When 在外部账号 Tab CRUD 或 CSV 导入（≤5MB，BR-M8-005）
+- Then `subType=account` + `dict_third_platform`；关键词 Tab 独立分页（CFG-010~013）
+
+**AC-M8-P003**（外部数据 · §8.3）
+- When 新建外部数据源并测试连接
+- Then 连接状态 Tag 与 `dict_conn_status` 一致；失败展示原因不静默（CFG-014~016）
+
+**AC-M8-P004**（订单采集 · §8.4）
+- When 配置 DB 连接并 [测试连接]
+- Then 测试 API 返回成功/失败；采集模式 `dict_sync_mode` 保存生效（CFG-017~019；连接测试 stub 见 UX 注记）
+
+**AC-M8-P005**（阈值规则 · §8.5）
+- When 编辑全局阈值并为单账号添加覆盖规则
+- Then 账号覆盖优先级高于全局（CFG-020~024）；删除覆盖需 confirm
+
+**AC-M8-P006**（AI 模型 · §8.6）
+- When 设置某模型为默认并尝试删除默认模型
+- Then 同时仅一个默认（BR-M8-004）；默认模型不可删
+
+**AC-M8-P007**（AI 提示词 · §8.7）
+- When 编辑提示词正文并保存
+- Then 版本号 +1；占位符列表与 UX §8.7 一致（CFG-031~036）
+
+**AC-M8-P008**（元数据维护 · §8.8）
+- When 映射物理表字段到实体并 [发现未映射表]
+- Then 未映射表列表可补全字段；供 M6 指标/自定义查询引用（FR-M8-008 · **AC-M8-008-1**）
+
+**AC-M8-P009**（跨页）
+- Given 租户 A 用户
+- When 访问租户 B 的配置 ID
+- Then 返回 **1504**（BR-M8-003）
 
 ---
 
@@ -202,17 +264,17 @@
 用户操作 → 前端表单 → API → 后端校验(@InDict/关联校验) → AES 存凭证 → 返回 → 刷新
 ```
 
-**API 映射**（PRD → 实现）：
+**API 映射**（根 PRD 示例 → **OPS SSOT** · 与 §2.3 一致）：
 
-| PRD 路径 | 实现路径 |
-|----------|----------|
-| GET `/api/config/internal/accounts` | GET `/admin-api/oa/config/internal-collect/list` |
-| POST 新增 | POST `/admin-api/oa/config/internal-collect/create` |
-| PUT 编辑 | PUT `/admin-api/oa/config/internal-collect/update` |
-| DELETE | DELETE `/admin-api/oa/config/internal-collect/{id}` |
-| PUT status | PUT `/admin-api/oa/config/internal-collect/{id}/status` |
-| GET/POST/PUT aocreate | `/admin-api/oa/config/internal-collect/aocreate` |
-| 企微 | `/admin-api/oa/internal/wework/*` |
+| PRD 路径 | OPS 实现路径 |
+|----------|--------------|
+| GET `/api/config/internal/accounts` | GET `/admin-api/ops/config/internal-collect/list` |
+| POST 新增 | POST `/admin-api/ops/config/internal-collect/create` |
+| PUT 编辑 | PUT `/admin-api/ops/config/internal-collect/update` |
+| DELETE | DELETE `/admin-api/ops/config/internal-collect/delete?id=` |
+| PUT status | PUT `/admin-api/ops/config/internal-collect/toggle-status` |
+| GET/POST/PUT aocreate | `/admin-api/ops/config/internal-collect/aocreate` |
+| 企微 | `/admin-api/ops/internal/wework/*` |
 
 **种子**：V50 关联 `oa_account` 9001–9010；V51 清理无 `account_id` 的 V43 遗留。
 
@@ -688,4 +750,12 @@ Chrome/Edge/Firefox 最新版；分辨率 ≥1280×720。
 
 ---
 
-*下一步：UX / API / STATE / SLICES / CHECKLIST / TESTCASES。*
+## CHANGELOG
+
+| 日期 | 说明 |
+|------|------|
+| 2026-10-03 | v2.4：§2.3 表改为 OPS `/ops` SSOT + 历史 `/oa` 别名列；§3.1.5 映射同步 |
+| 2026-10-02 | v2.3：§2.4.1 九页页级 AC · 交叉 UX §8 |
+| 2026-10-02 | v2.2：§2.4 UX 菜单对照补丁 |
+
+*下一步：STATE / SLICES / CHECKLIST / TESTCASES（与 §2.4.1 对齐）。*

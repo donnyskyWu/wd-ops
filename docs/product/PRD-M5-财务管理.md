@@ -3,8 +3,9 @@
 > **业务域**：M5 财务管理
 > **功能模块**：账号成本 + ROI 分析
 > **详细设计章节**：5.23、5.24
-> **版本**：v1.0 | 2026-06-07
+> **版本**：v1.1 | 2026-10-02
 > **状态**：Draft
+> **关联 UX**：[`UX-M5-财务管理.md`](./UX-M5-财务管理.md)（v1.3 · 2026-10-02）
 > **全局规范**：[`docs/engineering/GLOBAL-CONVENTIONS.md`](./../engineering/GLOBAL-CONVENTIONS.md)
 
 ---
@@ -17,6 +18,8 @@
 | 业务域 | 财务管理（FINANCE） |
 | 详细设计 | `## 5.23~5.24` |
 | 父 PRD | `@完整PRD-v9.1-开发版.md` |
+| 关联 UX | `docs/product/UX-M5-财务管理.md` |
+| 关联 API | `docs/engineering/API-M5-财务管理.md` |
 
 ---
 
@@ -169,6 +172,33 @@
 **AC-M5-002-1**（ROI 计算）
 **AC-M5-002-2**（多维度聚合）
 **AC-M5-002-3**（趋势对比）
+
+---
+
+## 4.3 页面清单与页级 AC（UX v1.3 · 2026-10-02）
+
+| 页面 ID | 名称 | Football 路由 | FR |
+|---------|------|---------------|-----|
+| P-M5-001 | 账号成本管理 | `/ops/finance/account-cost` | FR-M5-001 |
+| P-M5-003 | ROI 分析 | `/ops/finance/roi-analysis` | FR-M5-002 |
+| P-M5-004 | ROI 趋势 | 同页 Tab/图表 | FR-M5-002 |
+
+**HTTP 前缀 SSOT**：`/admin-api/ops/finance/**`（[`API-M5-财务管理.md`](../engineering/API-M5-财务管理.md) §0）。
+
+**AC-M5-P001**（P-M5-001 成本 CRUD）
+- Given `oa:cost:list` 写权限
+- When 在列表 [新增成本] 弹窗录入购买/过程成本并保存
+- Then `accountId` 须 `<AccountSelect />` 校验；列表分页与 UX §2 列一致
+
+**AC-M5-P003**（P-M5-003/004 ROI）
+- When 选 IP 组/账号/人员维度 + 日期查询 ROI 并切换趋势 Tab
+- Then `GET .../roi/summary` · `.../trend` · `.../cost-breakdown` 非空或规范空态；公式同 **AC-M5-002-1**（UX §3）
+
+## CHANGELOG
+
+| 日期 | 说明 |
+|------|------|
+| 2026-10-02 | v1.1：§4.3 页表 + P-M5 关键 AC |
 
 ---
 

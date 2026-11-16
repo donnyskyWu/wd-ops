@@ -2,7 +2,7 @@
 
 > **业务域**：M2 内容生产  
 > **功能模块**：工作任务管理（任务登记 + 任务管理矩阵）  
-> **版本**：v0.8 | 2026-09-03  
+> **版本**：v0.9 | 2026-10-02  
 > **状态**：**Spec 修订 — ADR-074 + [ADR-077](../adr/ADR-077-SOP内容生成节点文档类型与登记自动草稿AI.md) + [ADR-078](../adr/ADR-078-工作任务确认登记钉钉提醒执行人.md) + [ADR-079](../adr/ADR-079-任务完成工作说明与内容审核通过门禁.md) + [ADR-080](../adr/ADR-080-任务节点名称与执行页登记备注.md) Accepted**  
 > **关联**：[`PRD-M2-内容生产.md`](./PRD-M2-内容生产.md) · [`UX-M2-内容生产.md`](./UX-M2-内容生产.md) · ADR-012/016/026/056/066/070/071/072/**074**/075/**077**/**078**/**079**/**080**  
 > **需求来源**：产品 Owner（2026-08-18）
@@ -341,6 +341,8 @@ confirm 生成的 task 在「我的任务 / 全部任务 / 执行页」**节点�
 | match_time | TIMESTAMP | 比赛时间 |
 | author_id | BIGINT | → `author_user.id`（内容品牌，≠ assignee） |
 | assignee_id | BIGINT | **可选**审计；**不驱动** task 生成（ADR-074 D7） |
+| publish_account_id | BIGINT | 发布平台账号 `oa_account.id`（V205 · Tab1 `<AccountSelect />`） |
+| execution_group_id | BIGINT | 合并执行组 ID（merge-execution 后非空） |
 | work_date | DATE | 行级工作日期（与 sheet.work_date 可同可异；唯一性校验含此字段，Q4） |
 | marketing_plan | VARCHAR(32) | `dict_marketing_plan_type` |
 | is_live | TINYINT | 是否直播 |
@@ -385,18 +387,21 @@ confirm 生成的 task 在「我的任务 / 全部任务 / 执行页」**节点�
 
 ### 4.3 API 设计（REST 草案）
 
-基路径：`/admin-api/oa/work-task`
+基路径：`/admin-api/ops/work-task`（详见 [`API-M2-工作任务管理.md`](../engineering/API-M2-工作任务管理.md)）
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/led-ip-groups` | 当前用户任组长的 IP 组（封装 `getLedIpGroups`） |
-| GET | `/sheet/get-or-create?ipGroupId=&workDate=` | 获取当日 sheet + 默认 10 空行 |
+| GET | `/admin-api/ops/ip-group/led` | 当前用户任组长的 IP 组（**非** work-task 子路径） |
+| GET | `/sheet/get-or-create?ipGroupId=&workDate=` | 获取当日 sheet + 默认行 |
 | PUT | `/sheet/save` | 保存 DRAFT（全量 rows） |
-| POST | `/sheet/confirm` | 确认：校验 → 按 **marketing_plan → SOP** 为 **每节点** 生成 `oa_task`（拷贝 `documentType`）→ 内容生成节点 **同 TX 建 DRAFT** → sheet=CONFIRMED；**afterCommit** 异步 jingcai（ADR-077）+ 对每条新 task 的 assignee 发 `TASK_PENDING`（ADR-078）；响应含 `generatedTaskCount`（**不**新增字段） |
-| POST | `/sheet/withdraw` | 撤回：取消未完成 Job + **删除 DRAFT 内容** + 关联 **全部** `oa_task` → `CANCELLED` + `visible_in_list=0`；删 assignment_task 关联 |
-| GET | `/matrix` | Tab2 矩阵数据（见下） |
-| GET | `/matrix/summary` | 统计：各作者任务数、直播公推/付费销售占比等 |
-| POST | `/assignment/{id}/refresh-win-prediction` | **可选**人工改判红黑（`win_prediction_source=MANUAL`） |
+| POST | `/sheet/confirm` | Body：`sheetId` + **`assignmentIds[]`** 行级确认；生成 task + DRAFT 内容 + afterCommit 通知（ADR-077/078） |
+| POST | `/sheet/withdraw` | Body 同上；撤回选中行任务 |
+| POST | `/sheet/merge-execution` | 合并执行组（同作者+营销计划） |
+| POST | `/sheet/unmerge-execution` | 取消合并 |
+| GET | `/matrix` | Tab「任务管理」矩阵 |
+| GET | `/execution` | Tab「任务执行情况」节点列表 |
+| GET | `/matrix/summary` | 区间统计 |
+| POST | `/assignment/{id}/refresh-win-prediction` | 人工改判红黑 |
 
 **GET `/matrix` 参数**：
 
@@ -750,3 +755,12 @@ flowchart TB
 | D1–D4 | confirm afterCommit 发 `TASK_PENDING`；不调用 `notifyPlanStarted` |
 | D5–D7 | 每 task 一条；Football `assignee_id`；钉钉失败 confirm 仍成功 |
 | D9–D10 | 无 un-notify；jingcai 不另发钉钉 |
+
+---
+
+## CHANGELOG
+
+| 日期 | 版本 | 说明 |
+|------|------|------|
+| 2026-09-03 | v0.8 | ADR-074~080 合并 |
+| 2026-10-02 | v0.9 | API 路径 `/ops`；行级 confirm/withdraw；merge/unmerge/execution 视图；`publish_account_id` / 合并组字段 |

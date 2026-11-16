@@ -1,14 +1,24 @@
 # API-M9-系统管理
 
-> **版本**：v1.2 | 2026-06-11（ADR-013 部门 + 钉钉同步）
+> **版本**：v1.1 | 2026-06-11 | 2026-10-02（ADR-013 部门 + 钉钉同步）
 > **关联 ADR**：[`ADR-009`](../adr/ADR-009-API路径前缀分配.md)
 > **关联全局规范**：[`GLOBAL-CONVENTIONS.md`](./GLOBAL-CONVENTIONS.md)
 >
-> **规范路径**：`/admin-api/oa/system/*` · 旧 `/admin-api/system/*` 仍作兼容别名（S-R23）
+> **规范路径**：`/admin-api/ops/system/*` · 旧 `/admin-api/system/*` 仍作兼容别名（S-R23）
 
 ---
 
-## 1. 部门 API（ADR-013，前缀 `/admin-api/oa/system/dept`）
+
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新 Spec 与 `football-front` `src/api/ops/*.ts` 以 **`/ops/...`** 为准 |
+| **Controller 对照** | 本仓库未检出 `football-module-ops` 时，以 [`GAP-INVENTORY.md`](../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) + 2026-06 [`SPEC-VS-IMPL-报告-20260609.md`](../delivery/SPEC-VS-IMPL-报告-20260609.md) 为机械对照；**未复测**端点标 ⚠️ |
+| **Stub / Phase 2** | `/internal/**` 个人账号·三方关联 → [ADR-060](../adr/ADR-060-Phase2-stub-OOS-Accept.md) **Closed-Accept**（DeferredCutoverStub） |
+
+## 1. 部门 API（ADR-013，前缀 `/admin-api/ops/system/dept`）
 
 | 方法 | 路径 | 权限 | 说明 |
 |------|------|------|------|
@@ -27,7 +37,7 @@
 
 ## 2. 用户 API
 
-### 2.1 GET `/admin-api/oa/system/user/list`
+### 2.1 GET `/admin-api/ops/system/user/list`
 
 | 参数 | 字典 |
 |------|------|
@@ -36,7 +46,7 @@
 | position | `dict_position` |
 | username / realName | 模糊搜索 |
 
-### 2.2 POST `/admin-api/oa/system/user/create`
+### 2.2 POST `/admin-api/ops/system/user/create`
 
 ```json
 {
@@ -66,23 +76,23 @@
 
 ## 3. 角色 API
 
-### 3.1 GET `/admin-api/oa/system/role/list`
+### 3.1 GET `/admin-api/ops/system/role/list`
 
-### 3.2 POST `/admin-api/oa/system/role/assign-permission`
+### 3.2 POST `/admin-api/ops/system/role/assign-permission`
 
 ---
 
 ## 4. 租户 API
 
-### 4.1 GET `/admin-api/oa/system/tenant/list`
+### 4.1 GET `/admin-api/ops/system/tenant/list`
 
-### 4.2 POST `/admin-api/oa/system/tenant/create`
+### 4.2 POST `/admin-api/ops/system/tenant/create`
 
 ---
 
 ## 5. 字典 API（⭐）
 
-### 5.1 GET `/admin-api/oa/system/dict/type?type={type}`
+### 5.1 GET `/admin-api/ops/system/dict/type?type={type}`
 
 **响应**：
 
@@ -96,11 +106,11 @@
 }
 ```
 
-### 5.2 GET `/admin-api/oa/system/dict/type-list`
+### 5.2 GET `/admin-api/ops/system/dict/type-list`
 
 字典 type 列表（用于下拉选择 dict_type）
 
-### 5.3 POST `/admin-api/oa/system/dict/create`
+### 5.3 POST `/admin-api/ops/system/dict/create`
 
 ```json
 {
@@ -117,9 +127,9 @@
 - `dictValue` 命名 `（具体值详见相应章节）
 - `dictType` 唯一
 
-### 5.4 PUT `/admin-api/oa/system/dict/update`
+### 5.4 PUT `/admin-api/ops/system/dict/update`
 
-### 5.5 DELETE `/admin-api/oa/system/dict/{id}`
+### 5.5 DELETE `/admin-api/ops/system/dict/{id}`
 
 **业务**：停用后可删；启用且被引用 → 错误码 1502
 
@@ -127,28 +137,28 @@
 
 ## 6. 日志 API
 
-### 6.1 GET `/admin-api/oa/system/log/operation`
+### 6.1 GET `/admin-api/ops/system/log/operation`
 
 | 参数 | 字典 |
 |------|------|
 | module | `dict_log_module` |
 | level | `dict_log_level` |
 
-### 6.2 GET `/admin-api/oa/system/log/login`
+### 6.2 GET `/admin-api/ops/system/log/login`
 
 ---
 
 ## 7. 头部个人中心 / 消息中心 API
 
-### 7.1 GET `/admin-api/oa/system/user/profile`
+### 7.1 GET `/admin-api/ops/system/user/profile`
 
 返回当前登录用户只读资料：`id`、`username`、`nickname`、`email`、`phoneMasked`、`position`、`deptName`、`roleNames`、`status`。不返回密码、token、明文手机号等敏感字段。
 
-### 7.2 GET `/admin-api/oa/system/message/unread-count`
+### 7.2 GET `/admin-api/ops/system/message/unread-count`
 
 返回当前登录用户未读站内消息数。收件人匹配当前登录用户的 `userId` / `username` / `nickname` / `email`，并限定同租户、`status=SENT`、`read_time IS NULL`。
 
-### 7.3 GET `/admin-api/oa/system/message/unread`
+### 7.3 GET `/admin-api/ops/system/message/unread`
 
 | 参数 | 说明 |
 |------|------|
@@ -157,7 +167,7 @@
 
 返回当前登录用户未读消息分页，响应项沿用 `MessageVO`，新增 `read`、`readTime`。
 
-### 7.4 PUT `/admin-api/oa/system/message/read?id=`
+### 7.4 PUT `/admin-api/ops/system/message/read?id=`
 
 将当前登录用户有权查看的消息标记为已读，写入 `sys_message.read_time`。
 
@@ -179,7 +189,7 @@
 
 ### 9.3 开发态诊断
 
-`GET /admin-api/oa/dev/dingtalk-status`（若已实现）返回工作通知/机器人是否可用及 skip 原因。
+`GET /admin-api/ops/dev/dingtalk-status`（若已实现）返回工作通知/机器人是否可用及 skip 原因。
 
 ---
 

@@ -1,20 +1,30 @@
 # API-M6-数据分析
 
-> **版本**：v1.3 | 2026-06-12
+> **版本**：v1.1 | 2026-06-12 | 2026-10-02
 > **关联 PRD**：[`PRD-M6-数据分析.md`](../product/PRD-M6-数据分析.md)
 > **关联全局规范**：[`GLOBAL-CONVENTIONS.md`](./GLOBAL-CONVENTIONS.md)
 
 ---
 
+
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新 Spec 与 `football-front` `src/api/ops/*.ts` 以 **`/ops/...`** 为准 |
+| **Controller 对照** | 本仓库未检出 `football-module-ops` 时，以 [`GAP-INVENTORY.md`](../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) + 2026-06 [`SPEC-VS-IMPL-报告-20260609.md`](../delivery/SPEC-VS-IMPL-报告-20260609.md) 为机械对照；**未复测**端点标 ⚠️ |
+| **Stub / Phase 2** | `/internal/**` 个人账号·三方关联 → [ADR-060](../adr/ADR-060-Phase2-stub-OOS-Accept.md) **Closed-Accept**（DeferredCutoverStub） |
+
 ## 1. 指标 API
 
-### 1.1 GET `/admin-api/oa/metric/list`
+### 1.1 GET `/admin-api/ops/metric/list`
 
 | 参数 | 字典 |
 |------|------|
 | metricType | `dict_perf_metric_type` |
 
-### 1.2 POST `/admin-api/oa/metric/create`
+### 1.2 POST `/admin-api/ops/metric/create`
 
 ```json
 {
@@ -33,13 +43,13 @@
 - `metricCode` 英文+下划线+唯一
 - `metricType` `@InDict(type="dict_perf_metric_type")`
 
-### 1.3 PUT `/admin-api/oa/metric/update`
+### 1.3 PUT `/admin-api/ops/metric/update`
 
-### 1.4 DELETE `/admin-api/oa/metric/{id}`
+### 1.4 DELETE `/admin-api/ops/metric/{id}`
 
 **业务**：被引用 → 错误码 1502
 
-### 1.5 POST `/admin-api/oa/metric/preview`（实现 2026-06-11）
+### 1.5 POST `/admin-api/ops/metric/preview`（实现 2026-06-11）
 
 校验并试跑指标 SQL（只读 SELECT，经 `SqlSafetySupport` 白名单校验）。
 
@@ -73,23 +83,23 @@
 
 ### 2.1 全平台账号视图
 
-- `GET /admin-api/oa/report/unified-account/list`
-- `GET /admin-api/oa/report/unified-account/stats`
-- `POST /admin-api/oa/report/unified-account/export`
+- `GET /admin-api/ops/report/unified-account/list`
+- `GET /admin-api/ops/report/unified-account/stats`
+- `POST /admin-api/ops/report/unified-account/export`
 
 ### 2.2 账号状态监控
 
-- `GET /admin-api/oa/report/account-status/trend`
-- `GET /admin-api/oa/report/account-status/summary`
-- `GET /admin-api/oa/report/account-status/log`
-- `POST /admin-api/oa/report/account-status/export`
+- `GET /admin-api/ops/report/account-status/trend`
+- `GET /admin-api/ops/report/account-status/summary`
+- `GET /admin-api/ops/report/account-status/log`
+- `POST /admin-api/ops/report/account-status/export`
 
 ### 2.3 短视频产出
 
-- `GET /admin-api/oa/report/video-output/list`
-- `GET /admin-api/oa/report/video-output/trend`
-- `GET /admin-api/oa/report/video-output/ranking`
-- `POST /admin-api/oa/report/video-output/export`
+- `GET /admin-api/ops/report/video-output/list`
+- `GET /admin-api/ops/report/video-output/trend`
+- `GET /admin-api/ops/report/video-output/ranking`
+- `POST /admin-api/ops/report/video-output/export`
 
 ### 2.4 直播时长（S-tier · 2026-08-26）
 
@@ -118,22 +128,22 @@
 
 ### 2.5 账号成本分摊
 
-- `GET /admin-api/oa/report/cost-allocation/list`
-- `POST /admin-api/oa/report/cost-allocation/export`
+- `GET /admin-api/ops/report/cost-allocation/list`
+- `POST /admin-api/ops/report/cost-allocation/export`
 
 ### 2.6 ROI 分析报表
 
-- `GET /admin-api/oa/report/roi/list`
-- `POST /admin-api/oa/report/roi/export`
+- `GET /admin-api/ops/report/roi/list`
+- `POST /admin-api/ops/report/roi/export`
 
 ### 2.7 IP 团队人员配置
 
-- `GET /admin-api/oa/report/team-config/list`
+- `GET /admin-api/ops/report/team-config/list`
 
 ### 2.8 账号异常预警
 
-- `GET /admin-api/oa/report/account-alert/list`
-- `POST /admin-api/oa/report/account-alert/export`
+- `GET /admin-api/ops/report/account-alert/list`
+- `POST /admin-api/ops/report/account-alert/export`
 
 **通用请求参数**：
 
@@ -153,9 +163,9 @@
 
 ## 3. 漏斗 API
 
-### 3.1 GET `/admin-api/oa/funnel/list`
+### 3.1 GET `/admin-api/ops/funnel/list`
 
-### 3.2 POST `/admin-api/oa/funnel/create`
+### 3.2 POST `/admin-api/ops/funnel/create`
 
 ```json
 {
@@ -173,7 +183,7 @@
 **校验**：
 - `funnelType` `@InDict(type="dict_funnel_type")`
 
-### 3.3 GET `/admin-api/oa/funnel/{id}/data`
+### 3.3 GET `/admin-api/ops/funnel/{id}/data`
 
 **响应**：
 
@@ -188,19 +198,19 @@
 }
 ```
 
-### 3.4 POST `/admin-api/oa/funnel/export`
+### 3.4 POST `/admin-api/ops/funnel/export`
 
 ---
 
 ## 4. 自定义查询 API
 
-### 4.1 GET `/admin-api/oa/query/list`
+### 4.1 GET `/admin-api/ops/query/list`
 
 | 参数 | 字典 |
 |------|------|
 | status | `dict_query_status` |
 
-### 4.2 POST `/admin-api/oa/query/preview`（实现 2026-06-11）
+### 4.2 POST `/admin-api/ops/query/preview`（实现 2026-06-11）
 
 试跑 QueryBuilder 生成的 SQL，不落库。
 
@@ -215,7 +225,7 @@
 
 **响应**：`{ "columns": [...], "rows": [...] }`（列名可映射中文 label）
 
-### 4.3 POST `/admin-api/oa/query/create`
+### 4.3 POST `/admin-api/ops/query/create`
 
 ```json
 {
@@ -230,15 +240,15 @@
 - `status` `@InDict(type="dict_query_status")`
 - `sqlText` SQL 注入检查（`SqlSafetySupport`）
 
-### 4.4 PUT `/admin-api/oa/query/update`
+### 4.4 PUT `/admin-api/ops/query/update`
 
 同 create 字段；更新已保存查询。
 
-### 4.5 POST `/admin-api/oa/query/{id}/execute`
+### 4.5 POST `/admin-api/ops/query/{id}/execute`
 
 执行已保存查询，返回 columns + rows。
 
-### 4.6 POST `/admin-api/oa/query/{id}/publish`
+### 4.6 POST `/admin-api/ops/query/{id}/publish`
 
 草稿 → 已发布。
 
@@ -246,11 +256,11 @@
 
 ## 5. 大屏 API
 
-### 5.1 GET `/admin-api/oa/dashboard/{id}`
+### 5.1 GET `/admin-api/ops/dashboard/{id}`
 
 返回模板元数据（含 `layout` JSON 字符串）。
 
-### 5.2 GET `/admin-api/oa/dashboard/{id}/data`（实现 2026-06-12）
+### 5.2 GET `/admin-api/ops/dashboard/{id}/data`（实现 2026-06-12）
 
 按 layout 解析各 widget 并返回聚合数据。
 
@@ -337,7 +347,7 @@
 
 详见 [`ADR-015`](../adr/ADR-015-大屏全局筛选与layout-globalFilter.md)。
 
-### 5.4 POST `/admin-api/oa/dashboard/create`
+### 5.4 POST `/admin-api/ops/dashboard/create`
 
 ```json
 {
@@ -350,9 +360,9 @@
 **校验**：
 - `dashboardType` `@InDict(type="dict_dashboard_type")`
 
-### 5.5 GET `/admin-api/oa/dashboard-config/list`
+### 5.5 GET `/admin-api/ops/dashboard-config/list`
 
-### 5.6 PUT `/admin-api/oa/dashboard-config/full-update`
+### 5.6 PUT `/admin-api/ops/dashboard-config/full-update`
 
 更新模板元数据 + `layout_json`。
 

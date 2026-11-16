@@ -1,5 +1,5 @@
 -- =============================================================================
--- 用途：M-Live 投产比 · 原生只读边界（ROI 媒体委托读）+ ROI 分析维度字典
+-- 用途：M-Live 投产比 · 原生只读边界（ROI 媒体委托读）+ ROI 分析维度字典 + M5 财务 ROI 菜单/角色授权
 -- 目标库：shenyu-system
 -- 执行顺序：在 shenyu-ops.sql 之后、ops-server 发版前（见 README.md）
 -- 幂等性：是（CREATE IF NOT EXISTS；字典 NOT EXISTS / ON DUPLICATE KEY UPDATE）
@@ -138,3 +138,116 @@ SELECT 3, '人员', 'PERSON', 'dict_roi_dimension', 0, '', '', 'V42', 'sql-relea
 FROM DUAL WHERE NOT EXISTS (
   SELECT 1 FROM system_dict_data WHERE dict_type = 'dict_roi_dimension' AND value = 'PERSON' AND deleted = b'0'
 );
+
+-- =============================================================================
+-- Section C: M5 财务 ROI 菜单、finance 角色与 role_menu
+-- SSOT: docs/deploy/ops-greenfield-production/sql/02-shenyu-system-menus.sql (6100/6107/6146/6147, finance, 70000/70071/70036/70037)
+-- 数据源：127.0.0.1 shenyu-system 实测行（2026-11-10）；幂等 INSERT … WHERE NOT EXISTS
+-- 说明：M-Live「抖音投产管理」侧栏仍由 roi-tools.ts 运行时注入；Section D 补齐 system_menu 供管理后台「菜单管理」与交接 SQL 可见（与 Section C M5 菜单无关）
+-- =============================================================================
+
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, user_type)
+SELECT 6100, '运营数据', '', 1, 5, 0, '/ops', 'ep:data-analysis', NULL, NULL, 0, b'1', b'1', b'1', 'integration', 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_menu WHERE id = 6100);
+
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, user_type)
+SELECT 6107, '财务管理', '', 1, 7, 6100, 'finance', 'ep:folder', NULL, NULL, 0, b'1', b'1', b'1', 'integration', 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_menu WHERE id = 6107);
+
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, user_type)
+SELECT 6146, '账号成本管理', 'ops:cost:list', 2, 1, 6107, 'account-cost', 'ep:document', 'ops/finance/AccountCostManage', 'AccountCost', 0, b'1', b'1', b'1', 'integration', 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_menu WHERE id = 6146);
+
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, user_type)
+SELECT 6147, 'ROI分析', 'ops:roi:list', 2, 2, 6107, 'roi-analysis', 'ep:document', 'ops/finance/RoiAnalysis', 'RoiAnalysis', 0, b'1', b'1', b'1', 'integration', 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_menu WHERE id = 6147);
+
+-- super_admin（role_id=1）：父级目录 + 财务 ROI 页，避免侧栏丢父节点
+INSERT INTO system_role_menu (id, role_id, menu_id, creator, tenant_id, user_type)
+SELECT 70000, 1, 6100, 'sql-release-20261105', 1, 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_role_menu WHERE id = 70000);
+
+INSERT INTO system_role_menu (id, role_id, menu_id, creator, tenant_id, user_type)
+SELECT 70071, 1, 6107, 'sql-release-20261105', 1, 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_role_menu WHERE id = 70071);
+
+INSERT INTO system_role_menu (id, role_id, menu_id, creator, tenant_id, user_type)
+SELECT 70036, 1, 6146, 'sql-release-20261105', 1, 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_role_menu WHERE id = 70036);
+
+INSERT INTO system_role_menu (id, role_id, menu_id, creator, tenant_id, user_type)
+SELECT 70037, 1, 6147, 'sql-release-20261105', 1, 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_role_menu WHERE id = 70037);
+
+-- 财务人员（finance）：投产比交接常用角色（备注含成本/ROI）
+INSERT INTO system_role (
+    name, code, sort, data_scope, data_scope_dept_ids, status, type, remark,
+    creator, create_time, updater, update_time, deleted, tenant_id
+)
+SELECT
+    '财务人员', 'finance', 22, 1, '', 0, 2,
+    'ADR-064：财务域；成本/ROI/绩效结果',
+    'sql-release-20261105', NOW(), 'sql-release-20261105', NOW(), b'0', 1
+FROM DUAL
+WHERE NOT EXISTS (
+    SELECT 1 FROM system_role x WHERE x.code = 'finance' AND x.tenant_id = 1 AND x.deleted = b'0'
+);
+
+INSERT INTO system_role_menu (role_id, menu_id, creator, tenant_id, user_type)
+SELECT r.id, m.id, 'sql-release-20261105', 1, 2
+FROM system_role r
+INNER JOIN system_menu m ON m.id IN (6107, 6146, 6147)
+WHERE r.code = 'finance' AND r.tenant_id = 1 AND r.deleted = b'0'
+  AND m.deleted = b'0'
+  AND NOT EXISTS (
+      SELECT 1 FROM system_role_menu rm
+      WHERE rm.role_id = r.id AND rm.menu_id = m.id AND rm.deleted = b'0'
+  );
+
+-- =============================================================================
+-- Section D: M-Live 抖音投产管理菜单（直播 → 四域）与 super_admin role_menu
+-- SSOT: football-front/apps/web-ele/src/router/roi-tools.ts · parent system_menu.id=5245（直播管理）
+-- 数据源：127.0.0.1 shenyu-system max(menu.id)=6290（2026-11-10）；幂等 INSERT … WHERE NOT EXISTS
+-- 鉴权：无菜单 permission 码；页面内由 GET /admin-api/ops/roi/bootstrap → capabilities 控制（勿用 ops:roi:list，该码属 M5 6147）
+-- finance 角色无 5245 直播分组，故不绑定本节菜单（M5 见 Section C）
+-- =============================================================================
+
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, user_type)
+SELECT 6291, '抖音投产管理', '', 1, 12, 5245, '/ops/roi', 'lucide:chart-no-axes-combined', NULL, NULL, 0, b'1', b'0', b'1', 'sql-release-20261105', 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_menu WHERE id = 6291);
+
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, user_type)
+SELECT 6292, '投产分析', '', 2, 1, 6291, 'insight', '', 'ops/roi/RoiInsight', 'LiveRoiInsight', 0, b'1', b'1', b'1', 'sql-release-20261105', 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_menu WHERE id = 6292);
+
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, user_type)
+SELECT 6293, '直播作业', '', 2, 2, 6291, 'operations', '', 'ops/roi/index', 'LiveRoiOperations', 0, b'1', b'1', b'1', 'sql-release-20261105', 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_menu WHERE id = 6293);
+
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, user_type)
+SELECT 6294, '资金与成本', '', 2, 3, 6291, 'finance', '', 'ops/roi/index', 'LiveRoiFinance', 0, b'1', b'1', b'1', 'sql-release-20261105', 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_menu WHERE id = 6294);
+
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, user_type)
+SELECT 6295, '治理与权限', '', 2, 4, 6291, 'governance', '', 'ops/roi/index', 'LiveRoiGovernance', 0, b'1', b'1', b'1', 'sql-release-20261105', 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_menu WHERE id = 6295);
+
+INSERT INTO system_role_menu (id, role_id, menu_id, creator, tenant_id, user_type)
+SELECT 72204, 1, 6291, 'sql-release-20261105', 1, 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_role_menu WHERE id = 72204);
+
+INSERT INTO system_role_menu (id, role_id, menu_id, creator, tenant_id, user_type)
+SELECT 72205, 1, 6292, 'sql-release-20261105', 1, 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_role_menu WHERE id = 72205);
+
+INSERT INTO system_role_menu (id, role_id, menu_id, creator, tenant_id, user_type)
+SELECT 72206, 1, 6293, 'sql-release-20261105', 1, 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_role_menu WHERE id = 72206);
+
+INSERT INTO system_role_menu (id, role_id, menu_id, creator, tenant_id, user_type)
+SELECT 72207, 1, 6294, 'sql-release-20261105', 1, 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_role_menu WHERE id = 72207);
+
+INSERT INTO system_role_menu (id, role_id, menu_id, creator, tenant_id, user_type)
+SELECT 72208, 1, 6295, 'sql-release-20261105', 1, 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_role_menu WHERE id = 72208);

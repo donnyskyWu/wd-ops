@@ -4,8 +4,10 @@
 > **方法论**：[AI 驱动产品开发方法论](./AI驱动产品开发方法论-产品经理指南.md)
 > **PRD 单一事实源**：[完整PRD-v9.2-开发版.md](../完整PRD-v9.2-开发版.md)（业务摘要：[PRD-业务版-v9.2.md](./product/PRD-业务版-v9.2.md)）
 > **AI 规则**：[AGENTS.md](../AGENTS.md)
-> **当前状态**：v9.2 + M2 增量已合并 + 文档体系 v1.0
-> **更新时间**：2026-09-17
+> **当前状态**：v9.2 + M2/M4 OPS 实现同步（2026-10-02）
+> **更新时间**：2026-10-02
+> **OPS 文档对齐报告**：[`delivery/OPS-DOC-SYNC-20261002.md`](./delivery/OPS-DOC-SYNC-20261002.md)  
+> **OPS UX SSOT**：[`product/UX-OPS-设计规范.md`](./product/UX-OPS-设计规范.md) · [`product/UX-OPS-页面原型索引.md`](./product/UX-OPS-页面原型索引.md)
 
 ---
 
@@ -21,9 +23,9 @@
 | 模块 | 文档 | 详细设计 | 状态 |
 |------|------|----------|------|
 | 运营管理 | [PRD-M1-运营管理.md](./product/PRD-M1-运营管理.md) | 5.1~5.7 | ✅ 试点完成 |
-| 内容生产 | [PRD-M2-内容生产.md](./product/PRD-M2-内容生产.md) + 增量 PRD | [5.8~5.12](../完整PRD-v9.2-开发版.md#5-功能详细设计) | ✅ M2 核心 + 增量 |
+| 内容生产 | [PRD-M2-内容生产.md](./product/PRD-M2-内容生产.md) + [工作任务 PRD](./product/PRD-M2-工作任务管理.md) | [5.8~5.12](../完整PRD-v9.2-开发版.md#5-功能详细设计) | ✅ M2 + FR-M2-010 已对齐代码 |
 | 绩效核算 | PRD-M3-绩效核算.md | 5.13~5.16 | 📋 待生成 |
-| 账号管理 | PRD-M4-账号管理.md | 5.17~5.23 | 📋 待生成 |
+| 账号管理 | [PRD-M4-账号管理.md](./product/PRD-M4-账号管理.md) | 5.17~5.23 | ✅ v1.3 实现同步（ADR-078） |
 | 财务管理 | PRD-M5-财务管理.md | 5.24~5.25 | 📋 待生成 |
 | 数据分析 | PRD-M6-数据分析.md | 5.26~5.32 | 📋 待生成 |
 | 作品监测 | PRD-M7-作品监测.md | 5.33~5.37 | 📋 待生成 |
@@ -36,7 +38,10 @@
 
 | 模块 | 文档 | 状态 |
 |------|------|------|
+| **OPS 跨模块** | [UX-OPS-设计规范.md](./product/UX-OPS-设计规范.md) · [UX-OPS-页面原型索引.md](./product/UX-OPS-页面原型索引.md) | ✅ 2026-10-02 |
 | 运营管理 | [UX-M1-运营管理.md](./product/UX-M1-运营管理.md) | ✅ 试点完成 |
+| 内容生产 | [UX-M2-内容生产.md](./product/UX-M2-内容生产.md)（含 P-M2-016 工作任务） | ✅ 2026-10-02 修订 |
+| 账号管理 | [UX-M4-账号管理.md](./product/UX-M4-账号管理.md) | ✅ 2026-10-02 修订 |
 | 其他 | ... | 📋 待生成 |
 
 ### L3 技术规格
@@ -45,7 +50,12 @@
 |------|------|
 | [TECH-CONSTRAINTS.md](./engineering/TECH-CONSTRAINTS.md) | ✅ |
 | [API-M1-运营管理.md](./engineering/API-M1-运营管理.md) | ✅ 试点完成 |
+| [API-M2-内容生产.md](./engineering/API-M2-内容生产.md) · [API-M2-工作任务管理.md](./engineering/API-M2-工作任务管理.md) | ✅ M2 路径 SSOT 2026-10-02 |
+| [API-M4-账号管理.md](./engineering/API-M4-账号管理.md) | ✅ v1.2 2026-10-02 |
 | [STATE-M1-运营管理.md](./engineering/STATE-M1-运营管理.md) | ✅ 试点完成 |
+| [DEV-GUIDE-OPS-账号采集与AI分析-迁移说明.md](./engineering/DEV-GUIDE-OPS-账号采集与AI分析-迁移说明.md) | ✅ 2026-10-08 · M4/M7/M8/M10 采集/监测迁移 |
+| [DEV-GUIDE-OPS-内容编辑-AI排版与模板排版.md](./engineering/DEV-GUIDE-OPS-内容编辑-AI排版与模板排版.md) | ✅ 2026-10-09 · M2 编辑页 AI/一键排版/模板 |
+| [DEV-GUIDE-OPS-内容编辑-AI内容生成与竞彩接入.md](./engineering/DEV-GUIDE-OPS-内容编辑-AI内容生成与竞彩接入.md) | ✅ 2026-10-09 · M2 AiContentDrawer · jingcai · football-scheme |
 | 其他模块 API / STATE | 📋 待生成 |
 
 ### L4 切片计划（SLICES）
@@ -184,4 +194,4 @@
 
 ---
 
-*文档体系 v1.0 | 最后更新 2026-09-17 | L1 SSOT：完整PRD-v9.2-开发版.md*
+*文档体系 v1.0 | 最后更新 2026-10-02 | L1 SSOT：完整PRD-v9.2-开发版.md*

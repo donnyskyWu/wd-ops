@@ -145,7 +145,15 @@ function Test-OpsTestRemoteRedisReachable {
 
 function Test-PortListen {
     param([int]$Port)
-    return [bool](Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+    $conns = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+    if ($conns.Count -gt 0) { return $true }
+    # Fallback when Get-NetTCPConnection is empty (some Windows builds / permission quirks)
+    try {
+        $out = & netstat -ano 2>$null | Select-String -Pattern ":\s*$Port\s+.*LISTENING"
+        return ($null -ne $out -and $out.Count -gt 0)
+    } catch {
+        return $false
+    }
 }
 
 function Test-RedisAuth {
@@ -439,9 +447,16 @@ function Test-IntegrationHttpWaitReady {
     if ($listen -and $code -in @(502, 503) -and $body -match '"status"') {
         return $true
     }
+    # Process is up when the port accepts HTTP (incl. yudao JSON 404 on HTTP 200, or servlet 404)
+    if ($listen -and $code -gt 0) {
+        return $true
+    }
     if ($listen -and $FallbackUrl) {
         $fb = Invoke-IntegrationHttpProbe -Url $FallbackUrl -Headers $Headers
         if ($fb.StatusCode -ge 200 -and $fb.StatusCode -lt 400) {
+            return $true
+        }
+        if ($fb.StatusCode -gt 0) {
             return $true
         }
     }
@@ -481,7 +496,8 @@ function Wait-HttpEndpoint {
             if (-not $snippet -and $FallbackUrl) {
                 $snippet = "(fallback ok)"
             }
-            Write-Host "[ready] $Label (${elapsed}s) $snippet"
+            # Avoid Write-Host parsing `[` in labels/snippets (PS 5.1 → IndexOutOfRangeException)
+            Write-Output ('[ready] {0} ({1}s) {2}' -f $Label, $elapsed, $snippet)
             return $true
         }
         $now = Get-Date

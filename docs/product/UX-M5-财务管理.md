@@ -1,6 +1,6 @@
 # UX-M5-财务管理
 
-> **版本**：v1.1 | 2026-06-11
+> **版本**：v1.3 | 2026-10-02
 > **关联 PRD**：[`PRD-M5-财务管理.md`](./PRD-M5-财务管理.md)
 > **全局规范**：[`GLOBAL-CONVENTIONS.md`](../engineering/GLOBAL-CONVENTIONS.md)
 
@@ -11,13 +11,20 @@
 > **实现技术栈**：[`TECH-CONSTRAINTS.md § 1.2`](../engineering/TECH-CONSTRAINTS.md)（Vue 3 + Element Plus）
 > **决策记录**：[`ADR-002`](../../adr/ADR-002-前端规范源选择.md)
 
+
+## 0. OPS 设计 SSOT
+
+> **设计规范**：[UX-OPS-设计规范.md](./UX-OPS-设计规范.md)  
+> **原型索引 / 截图 SSOT**：[UX-OPS-页面原型索引.md](./UX-OPS-页面原型索引.md)  
+> **Football 路由 SSOT**：[OPS-MENU-ROUTE-INDEX.md](../delivery/OPS-MENU-ROUTE-INDEX.md)
+
 ## 1. 页面清单
 
-| 页面 ID | 名称 | 路由 | 关联 FR |
+| 页面 ID | 名称 | Football 路由 | standalone（历史） | 关联 FR | permission |
 |---------|------|------|---------|
-| P-M5-001 | 账号成本管理 | `/account-cost` | FR-M5-001 |
-| P-M5-003 | ROI 分析 | `/finance/roi` | FR-M5-002 |
-| P-M5-004 | ROI 趋势 | `/finance/roi/trend` | FR-M5-002 |
+| P-M5-001 | 账号成本管理 | `/ops/finance/account-cost` | `/account-cost` | FR-M5-001 | `oa:cost:list` |
+| P-M5-003 | ROI 分析 | `/ops/finance/roi-analysis` | `/roi-analysis` | FR-M5-002 | `oa:roi:list` |
+| P-M5-004 | ROI 趋势 | 同页 Tab/图表 | `/finance/roi/trend` | FR-M5-002 | `oa:roi:list` |
 
 > **偏差**：原 spec 独立录入页 `/finance/cost/edit` 已合并入 P-M5-001「成本管理」弹窗。
 
@@ -84,9 +91,21 @@
 +---------------------+
 ```
 
-### 3.2 趋势图
+### 3.2 趋势图（Vue `RoiAnalysis.vue`）
 
-折线图：X 轴时间，Y 轴 ROI。
+| 系列 | 图表类型 | 轴 |
+|------|----------|-----|
+| ROI | 折线 | X=日期 · Y=ROI |
+| 营收 vs 成本 | **双轴** 折线/柱 | 左轴营收 · 右轴成本（图例可切换） |
+| 成本结构 | 饼图 / 表格 | 类型(`dict_cost_type`) · 金额 · 占比 · 账号均摊 · 环比 |
+
+**C 表格列（汇总）**：维度名称 · 营收 · 总成本 · 利润 · ROI(tag 阈值 2/3) · 趋势箭头。
+
+**B 筛选**：IP 组 · 账号 · 日期 · 维度(ip_group/account/person)。
+
+**API**：`GET /admin-api/ops/finance/roi/summary` · `.../trend` · `.../cost-breakdown`（见 API-M5）。
+
+**导出**：表格区 Excel · 大数据 confirm。
 
 ---
 
@@ -98,4 +117,13 @@
 
 ---
 
-*下一步：API / STATE / SLICES / CHECKLIST / TESTCASES。*
+## CHANGELOG
+
+| 日期 | 说明 |
+|------|------|
+| 2026-10-02 | v1.3：§3.2 ROI 双轴/成本结构/表格列/API |
+| 2026-06-11 | v1.2：Football 路由 |
+
+---
+
+*下一步：STATE / SLICES / CHECKLIST / TESTCASES。*

@@ -1,29 +1,40 @@
 # API-M7-作品监测
 
-> **版本**：v1.0 | 2026-06-07
+> **版本**：v1.2 | 2026-10-02
+> **关联 UX**：[`UX-M7-作品监测.md`](../product/UX-M7-作品监测.md)
 > **关联全局规范**：[`GLOBAL-CONVENTIONS.md`](./GLOBAL-CONVENTIONS.md)
 
 ---
 
+
+## 0. 路径与实现 SSOT（2026-10-02）
+
+| 项 | 规范 |
+|----|------|
+| **规范 HTTP 前缀** | `/admin-api/ops/**`（Gateway → `ops-server` · [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)） |
+| **过渡** | 部分环境仍代理 `/admin-api/oa/**`；新 Spec 与 `football-front` `src/api/ops/*.ts` 以 **`/ops/...`** 为准 |
+| **Controller 对照** | 本仓库未检出 `football-module-ops` 时，以 [`GAP-INVENTORY.md`](../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) + 2026-06 [`SPEC-VS-IMPL-报告-20260609.md`](../delivery/SPEC-VS-IMPL-报告-20260609.md) 为机械对照；**未复测**端点标 ⚠️ |
+| **Stub / Phase 2** | `/internal/**` 个人账号·三方关联 → [ADR-060](../adr/ADR-060-Phase2-stub-OOS-Accept.md) **Closed-Accept**（DeferredCutoverStub） |
+
 ## 1. 外部账号 API
 
-### 1.1 GET `/admin-api/oa/monitor/external/list`
+### 1.1 GET `/admin-api/ops/monitor/external/list`
 
-### 1.2 GET `/admin-api/oa/monitor/hit/list`
+### 1.2 GET `/admin-api/ops/monitor/hit/list`
 
 **爆款作品**（BR-003 = 100w 播放）
 
-### 1.3 GET `/admin-api/oa/monitor/low-score/list`
+### 1.3 GET `/admin-api/ops/monitor/low-score/list`
 
 **低分作品**（BR-004 = 完播率 < 20%）
 
-### 1.4 GET `/admin-api/oa/monitor/high-follower/list`
+### 1.4 GET `/admin-api/ops/monitor/high-follower/list`
 
-### 1.5 GET `/admin-api/oa/monitor/low-follower/list`
+### 1.5 GET `/admin-api/ops/monitor/low-follower/list`
 
-### 1.6 GET `/admin-api/oa/monitor/ip-theme/{id}`
+### 1.6 GET `/admin-api/ops/monitor/ip-theme/{id}`
 
-### 1.7 GET `/admin-api/oa/monitor/industry/{id}`
+### 1.7 GET `/admin-api/ops/monitor/industry/{id}`
 
 ---
 

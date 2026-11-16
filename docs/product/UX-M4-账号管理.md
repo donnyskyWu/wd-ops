@@ -1,6 +1,6 @@
 # UX-M4-账号管理
 
-> **版本**：v1.0 | 2026-06-07
+> **版本**：v1.4 | 2026-10-02
 > **关联 PRD**：[`PRD-M4-账号管理.md`](./PRD-M4-账号管理.md)
 > **全局规范**：[`GLOBAL-CONVENTIONS.md`](../engineering/GLOBAL-CONVENTIONS.md)
 
@@ -11,21 +11,30 @@
 > **实现技术栈**：[`TECH-CONSTRAINTS.md § 1.2`](../engineering/TECH-CONSTRAINTS.md)（Vue 3 + Element Plus）
 > **决策记录**：[`ADR-002`](../../adr/ADR-002-前端规范源选择.md)
 
+
+## 0. OPS 设计 SSOT
+
+> **设计规范**：[UX-OPS-设计规范.md](./UX-OPS-设计规范.md)  
+> **原型索引 / 截图 SSOT**：[UX-OPS-页面原型索引.md](./UX-OPS-页面原型索引.md)  
+> **Football 路由 SSOT**：[OPS-MENU-ROUTE-INDEX.md](../delivery/OPS-MENU-ROUTE-INDEX.md)
+
 ## 1. 页面清单
 
-| 页面 ID | 名称 | 路由 | 关联 FR |
-|---------|------|------|---------|
-| P-M4-001 | 公司管理列表 | `/account/company` | FR-M4-001 |
-| P-M4-002 | 公司详情（含公众号容量） | `/account/company/:id` | FR-M4-001 |
-| P-M4-003 | 实名人管理列表 | `/account/realname` | FR-M4-002 |
-| P-M4-004 | 实名人详情（含中介人） | `/account/realname/:id` | FR-M4-002 |
-| P-M4-005 | 手机管理 | `/account/phone` | FR-M4-003 |
-| P-M4-006 | 手机卡管理 | `/account/sim-card` | FR-M4-004 |
-| P-M4-007 | 跨平台账号查询（手机卡详情侧滑） | `/account/sim-card/:id/linked` | FR-M4-004 |
-| P-M4-008 | 平台账号列表 | `/account/platform` | FR-M4-005 |
-| P-M4-009 | 平台账号详情/编辑 | `/account/platform/:id` | FR-M4-005 |
-| P-M4-010 | 个人账号管理 | `/account/personal` | FR-M4-006 |
-| P-M4-011 | 三方关联图谱 | `/account/triple-rel` | FR-M4-007 |
+| 页面 ID | 名称 | Football 路由（Hash `#` 后） | 组件 SSOT | 关联 FR |
+|---------|------|------------------------------|-----------|---------|
+| P-M4-001 | 公司管理列表 | `/ops/internal/company` | `ops/internal/CompanyManage` | FR-M4-001 |
+| P-M4-002 | 公司详情 | 弹窗/跳转（列表「查看」） | `CompanyManage` | FR-M4-001 |
+| P-M4-003 | 实名人管理列表 | `/ops/internal/realname` | `ops/internal/RealnameManage` | FR-M4-002 |
+| P-M4-004 | 实名人详情（含中介人） | 列表弹窗/抽屉 | `RealnameManage` | FR-M4-002 |
+| P-M4-005 | 手机管理 | `/ops/internal/phone` | `ops/internal/PhoneManage` | FR-M4-003 |
+| P-M4-006 | 手机卡管理 | `/ops/internal/simcard` | `ops/internal/SimcardManage` | FR-M4-004 |
+| P-M4-007 | 跨平台账号查询 | 手机卡侧滑 | `SimcardManage` | FR-M4-004 |
+| P-M4-008 | 平台账号列表 | `/ops/internal/internal-account` | `ops/internal/InternalAccountManage` | FR-M4-005 |
+| P-M4-009 | 平台账号详情/编辑 | Tab + 弹窗（同页） | `InternalAccountManage` | FR-M4-005 |
+| P-M4-010 | 个人账号管理 | `/ops/internal/personal-account` | `ops/internal/PersonalAccountManage` | FR-M4-006 · **ADR-060 stub** |
+| P-M4-011 | 三方关联图谱 | `/ops/internal/triple-rel`（隐藏菜单） | `TripleRelManage` | FR-M4-007 · **ADR-060 stub** |
+
+> 菜单/路由全量索引：[`OPS-MENU-ROUTE-INDEX.md`](../delivery/OPS-MENU-ROUTE-INDEX.md)（2026-07-27）。
 
 ---
 
@@ -68,6 +77,24 @@
 | 扩容记录 | 时间线（`expansion_history`） |
 | 关联账号 | 表格（通过 `company_id` 关联的所有平台账号） |
 
+### 3.2 新建/编辑公司弹窗（520px · P-M4-001/P-M4-002）
+
+| 控件 | 类型 | 字典/实体 | 必填 |
+|------|------|----------|------|
+| F-NAME | `<Input />` | 公司名称 | ✅ |
+| F-CREDIT-CODE | `<Input />` | 统一社会信用代码 | ✅ |
+| F-INDUSTRY | `<Input />` | 行业 | ❌ |
+| F-ADDRESS | `<TextArea />` | 地址 | ❌ |
+| F-LEGAL-PERSON | `<Input />` | 法人 | ❌ |
+| F-MP-CAPACITY | `<InputNumber />` | 公众号容量上限 | ✅ |
+| BTN-SAVE | 主按钮 | create/update → `POST/PUT /admin-api/ops/company/*` | — |
+
+**行操作**：编辑（同弹窗）· 查看（详情抽屉 §3.1）· 扩容（`MessageBox.prompt` 增量 + confirm）· 公众号统计（跳转或抽屉图表）
+
+**确认流**：删除公司 → `MessageBox.confirm`「将解除关联账号绑定」· 扩容 → 二次确认阈值
+
+**空/加载/错**：列表 `v-loading` · 无数据 `el-empty` + [新建公司] · 1501 信用代码重复
+
 ---
 
 ## 4. P-M4-003 实名人管理列表
@@ -78,9 +105,9 @@
 | F-ID-TYPE | `<DictSelect dict-type="dict_id_type" />` | 字典 | - |
 | F-STATUS | `<DictSelect dict-type="dict_realname_status" />` | 字典 | - |
 | COL-REAL-NAME | 表格列 | - | ✅ |
-| COL-ID-CARD | 表格列 | - | ✅ 中间 4 位 `****` |
-| COL-PHONE | 表格列 | - | ✅ 中间 4 位 `****` |
-| TBL-REALNAME | 表格 | `oa_account_realname` | - |
+| COL-ID-CARD | 表格列 | `idCardMasked` | ✅ 服务端掩码 |
+| COL-PHONE | 表格列 | `phoneMasked` | ✅ 服务端掩码 |
+| TBL-REALNAME | 表格 + `<Pagination />` | `oa_realname` | `pageNo`/`pageSize` |
 | BTN-ADD | 按钮 | "新增实名人" | - |
 
 ### 4.1 实名人详情（弹窗/抽屉）
@@ -176,11 +203,12 @@
 | 控件 | 类型 | 字典/实体 |
 |------|------|----------|
 | F-PLATFORM | `<DictSelect dict-type="dict_platform_type" />` | 字典 |
-| F-ACCOUNT-TYPE | `<DictSelect dict-type="dict_account_type" />` | 字典 |
-| F-IP | `<IpGroupTreeSelect />` | `oa_ip_group` |
-| F-REALNAME | `<RealNameSelect />` | `oa_account_realname` |
-| F-COMPANY | `<CompanySelect />` | `oa_company` |
-| F-STATUS | `<DictSelect dict-type="dict_account_status" />` | 字典 |
+| F-ACCOUNT-NAME | `<Input />` | 账号名模糊（**API list query**） |
+| F-REALNAME | `<RealNameSelect />` | `oa_account_realname`（**API list query**） |
+| F-COMPANY | `<CompanySelect />` | `oa_company`（**API list query**） |
+| F-STATUS | `<DictSelect dict-type="dict_account_status" />` | 字典（**API list query**） |
+| F-ACCOUNT-TYPE | `<DictSelect dict-type="dict_account_type" />` | 字典 · **Spec 历史 / 当前未传 list API** |
+| F-IP | `<IpGroupTreeSelect />` | `oa_ip_group` · **Spec 历史 / 当前未传 list API**（Tab 内或客户端过滤） |
 | TBL-ACCOUNT | 表格 | `oa_internal_account` |
 
 ### 7.2 详情（弹窗/抽屉）
@@ -216,6 +244,18 @@
 | F-COOKIE | `<Input />`（密码框） | -（加密） |
 | F-STATUS | `<DictSelect dict-type="dict_account_status" />` | - |
 
+### 7.3b 抖音 / 快手 Tab（`InternalAccountManage` · ADR-078）
+
+平台 Tab 为 **抖音** 或 **快手** 时，列表额外列：`shortVideoStatus`、`liveStatus`、`holderUserName`、`operatorUserName`；表单区：
+
+| 控件 | 字段 | 说明 |
+|------|------|------|
+| `<RealNameSelect />` | `realnameId` | 合规实名人 |
+| `<UserSelect />` | `holderUserId` | 持有人（≠实名人语义） |
+| `<UserSelect />` | `operatorUserId` | 运营人 |
+| `<Input type="password" show-password />` | `password` | 已设时 placeholder「已设置，留空不改」 |
+| `<Input />` ×2 | `shortVideoStatus` / `liveStatus` | Excel 原文 |
+
 ### 7.4 强制替换弹窗
 
 当选择的实名人已被其他账号绑定时弹出：
@@ -234,69 +274,74 @@
 
 ---
 
-## 8. P-M4-010 个人账号管理
+## 8. P-M4-010 个人账号管理（Phase 2 · **未实现**）
 
-Tab：**个微** | **企微**
+| 项 | 规格 |
+|----|------|
+| Football 路由 | `/ops/internal/personal-account`（**隐藏菜单**） |
+| 组件 SSOT（目标） | `ops/internal/PersonalAccountManage.vue` |
+| **现网** | `football-front` **无对应 Vue 文件**；菜单/路由可配置但打开为空或 404 — **ADR-060 Closed-Accept stub** |
+| permission（目标） | `oa:personal-account:list`（以 seed 为准） |
+| API SSOT | [`API-M4` §6](../engineering/API-M4-账号管理.md) · `/admin-api/ops/internal/personal-account/**` **契约 only** |
 
-### 8.1 个微列表 + 弹窗
+> **审计结论**：以下为目标 UX（Spec 驱动 Phase 2）；**不得**按已实现验收。Checklist 满分指 **文档完整 + stub 行为写清**。
 
-| 控件 | 类型 | 字典/实体 |
-|------|------|----------|
-| F-NAME | `<Input />` | 账号名称 |
-| F-WECHAT-ID | `<Input />` | 微信号 |
-| F-CONTACT-PHONE | `<Input />` | 联系电话（明文，ADR-010） |
-| F-STATUS | `<DictSelect />` | 启用/停用 |
-| TBL-WECHAT | 表格 | `oa_personal_wechat_account` |
+### 8.1 布局（目标）
 
-### 8.2 个微详情（奥创接口只读区域）
+Tab：**个微** | **企微** · 布局 A/B/C 标准 OPS 页。
 
-| 区域 | 内容 |
+### 8.2 个微 Tab（目标）
+
+**筛选 B**：名称 · 微信号 · 联系电话 · 状态
+
+**表格 C**：`oa_personal_wechat_account` — 名称 · 微信号 · 手机 · 状态 · 更新时间
+
+**行操作**：编辑弹窗 · 停用（confirm）
+
+**弹窗字段**：F-NAME · F-WECHAT-ID · F-CONTACT-PHONE（ADR-010 明文存储策略）· F-STATUS
+
+**详情只读区（奥创）**：api_url / app_id / app_secret / token — 全部 `****` 脱敏展示；配置写入 `POST .../api-config`
+
+### 8.3 企微 Tab（目标）
+
+**应用配置** `oa_wework_account`：名称 · corpId · agentId · secret（脱敏）
+
+**员工子表** `oa_wework_employee`：昵称 · 企微 ID · 手机 · 部门 · 岗位 · 状态 · [新增员工] dialog CRUD
+
+### 8.4 空 / 错 / 边缘
+
+| 场景 | Spec |
 |------|------|
-| 基本信息 | 微信名、微信号、联系电话 |
-| 奥创接口 | api_url / app_id / app_secret / token（全部脱敏 `****`） |
-
-### 8.3 企微 Tab
-
-**上部：应用配置**（`oa_wework_account`）
-
-| 控件 | 类型 |
-|------|------|
-| F-NAME | `<Input />` |
-| F-CORP-ID | `<Input />` |
-| F-AGENT-ID | `<Input />` |
-| F-SECRET | `<Input />`（脱敏） |
-
-**下部：员工账号**（`oa_wework_employee`，S-08b）
-
-| 控件 | 类型 |
-|------|------|
-| TBL-EMPLOYEE | 表格（昵称、企微 ID、手机、部门、岗位、状态） |
-| BTN-ADD-EMP | 新增员工弹窗 CRUD |
+| 未实现访问 | 路由占位页 `el-result`「个人账号管理 Phase 2 未上线」+ 返回内部管理首页 |
+| 导出 | ADR-018 CSV（与其它内部 6 页一致，实现后接通） |
 
 ---
 
-## 9. P-M4-011 三方关联图谱
+## 9. P-M4-011 三方关联图谱（Phase 2 · **未实现**）
+
+| 项 | 规格 |
+|----|------|
+| Football 路由 | `/ops/internal/triple-rel`（**隐藏菜单**） |
+| 组件 SSOT（目标） | `ops/internal/TripleRelManage.vue` |
+| **现网** | **无 Vue 实现** · ADR-060 stub |
+| API SSOT | [`API-M4` §7](../engineering/API-M4-账号管理.md) · `GET /ops/internal/triple-rel/list` 等 **契约 only** |
+
+### 9.1 筛选 + 表格（目标）
 
 | 控件 | 类型 |
 |------|------|
-| F-USER | `<UserSelect />` |
-| TBL-REL | 表格（个微 / 视频号 / 企微 三方映射） |
+| F-USER | `<UserSelect />`（Football 用户 SSOT · ADR-056） |
+| TBL-REL | 表格列：用户 · 个微账号 · 视频号（可多个）· 企微主体 · 更新时间 |
 
-### 9.1 图谱视图
+**行操作**：查看图谱 · 解除关联（confirm）
 
-```
-+--------------------------------+
-| 张三（个微 zhangsan_wx）      |
-+--------------------------------+
-    ↓
-+--------------------------------+
-| 视频号 video_001 + 视频号 video_002 |
-+--------------------------------+
-    ↓
-+--------------------------------+
-| 企微 corp_001                  |
-+--------------------------------+
-```
+### 9.2 图谱视图（目标 · 抽屉或独立区）
+
+垂直链路示意：个微 → 视频号列表 → 企微（只读，数据来自 §7 API `personalWechat` / `channels` / `wework` 嵌套 VO）
+
+### 9.3 未实现占位
+
+同 §8.4：`el-result` + 说明 Phase 2；**禁止** mock 假数据冒充生产。
 
 ---
 
@@ -309,4 +354,18 @@ Tab：**个微** | **企微**
 
 ---
 
+## CHANGELOG
+
+| 日期 | 版本 | 说明 |
+|------|------|------|
+| 2026-06-07 | v1.0 | 初稿（standalone 路由） |
+| 2026-10-02 | v1.4 | §8–9 个人账号/三方 **未实现** stub 最小 Spec + 无 Vue 抽检结论 |
+| 2026-10-02 | v1.3 | §3.2 公司新建/编辑弹窗 · 扩容/删除确认流 |
+| 2026-10-02 | v1.2 | §7.1 列表筛选与 API list query 对齐；`ipGroupId`/`accountType` 标 Spec 历史 |
+| 2026-10-02 | v1.1 | Football `/ops/internal/*` 路由与组件 SSOT；实名人分页掩码；抖音/快手 Tab 字段 |
+
+---
+
 *下一步：API Spec / STATE / SLICES / CHECKLIST / TESTCASES。*
+
+**原型**：本期以本文 + [`开发规范/UI设计与开发规范.md`](../../开发规范/UI设计与开发规范.md) 为准；Penpot/Figma 无独立 OPS M4 库，变更请同步本 md。

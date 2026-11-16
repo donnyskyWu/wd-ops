@@ -1,15 +1,29 @@
 # API-M2-内容生产
 
-> **版本**：v1.4 | 2026-06-14
+> **版本**：v1.7 | 2026-10-02
 > **关联 PRD**：[`PRD-M2-内容生产.md`](../product/PRD-M2-内容生产.md)
 > **关联 UX**：[`UX-M2-内容生产.md`](../product/UX-M2-内容生产.md)
 > **关联全局规范**：[`GLOBAL-CONVENTIONS.md`](./GLOBAL-CONVENTIONS.md)
 
 ---
 
+## 0. 路径 SSOT（2026-10-02）
+
+| 模块 | 规范前缀 | Controller 示例 |
+|------|----------|-----------------|
+| 内容 | `/admin-api/ops/content/**` | `ProductionContentController`（list `pageNum`/`pageSize`；`GET /by-task` 先于 `/{id}`） |
+| SOP/任务 | `/admin-api/ops/sop/**`、`/admin-api/ops/task/**` | `SopTemplateController`、`TaskController` |
+| 工作任务 | [`API-M2-工作任务管理.md`](./API-M2-工作任务管理.md) | `/admin-api/ops/work-task/**` |
+| Football 方案 / 上下架 | §3.8（ADR-054） | `football-scheme` · `shelf-on/off` |
+| 排版 | [`API-M2-AI排版增量.md`](./API-M2-AI排版增量.md) | `/typeset` · `/typeset/ai-semantic/*` |
+
+正文 HTTP 路径已与 `football-module-ops` Controller 对齐（前缀 `/admin-api/ops/**`）。个别 **Spec 历史 / 当前未实现** 端点见各节标注。Gateway 过渡双路由见 [ADR-058](../adr/ADR-058-OPS后端单仓与football-module-ops命名.md)。
+
+---
+
 ## 1. SOP 模板 API
 
-### 1.1 GET `/admin-api/oa/sop/template/list`
+### 1.1 GET `/admin-api/ops/sop/template/list`
 
 **请求参数**：
 
@@ -43,7 +57,7 @@
 
 ---
 
-### 1.2 POST `/admin-api/oa/sop/template/create`
+### 1.2 POST `/admin-api/ops/sop/template/create`
 
 **请求体** `SopTemplateCreateReq`：
 
@@ -65,13 +79,13 @@
 
 ---
 
-### 1.3 PUT `/admin-api/oa/sop/template/update`
+### 1.3 PUT `/admin-api/ops/sop/template/update`
 
 **请求体** `SopTemplateUpdateReq`：包含 `id` + 同 create 字段。
 
 ---
 
-### 1.4 DELETE `/admin-api/oa/sop/template/{id}`
+### 1.4 DELETE `/admin-api/ops/sop/template/{id}`
 
 **响应**：`true`
 
@@ -81,7 +95,7 @@
 
 ---
 
-### 1.5 GET `/admin-api/oa/sop/node/list?templateId=xxx`
+### 1.5 GET `/admin-api/ops/sop/node/list?templateId=xxx`
 
 **响应**：`List<SopNodeVO>`
 
@@ -108,7 +122,7 @@
 
 ---
 
-### 1.6 POST `/admin-api/oa/sop/node/create`
+### 1.6 POST `/admin-api/ops/sop/node/create`
 
 **请求体** `SopNodeCreateReq`：
 
@@ -140,13 +154,13 @@
 
 ---
 
-### 1.7 PUT `/admin-api/oa/sop/node/update`
+### 1.7 PUT `/admin-api/ops/sop/node/update`
 
 同 create 字段 + `id`。
 
 ---
 
-### 1.8 POST `/admin-api/oa/sop/node/validate-dag`
+### 1.8 POST `/admin-api/ops/sop/node/validate-dag`
 
 **请求体**：
 
@@ -180,7 +194,7 @@
 
 ---
 
-### 1.9 GET `/admin-api/oa/sop/review/pending`
+### 1.9 GET `/admin-api/ops/sop/review/pending`
 
 **请求参数**：
 
@@ -192,7 +206,7 @@
 
 ---
 
-### 1.10 POST `/admin-api/oa/sop/review/approve`
+### 1.10 POST `/admin-api/ops/sop/review/approve`
 
 **请求体**：
 
@@ -210,7 +224,7 @@
 
 ---
 
-### 1.11 POST `/admin-api/oa/sop/review/reject`
+### 1.11 POST `/admin-api/ops/sop/review/reject`
 
 **请求体**：
 
@@ -229,7 +243,7 @@
 
 ## 2. 任务管理 API
 
-### 2.1 GET `/admin-api/oa/task/list`
+### 2.1 GET `/admin-api/ops/task/list`
 
 **请求参数**：
 
@@ -265,7 +279,7 @@
 
 ---
 
-### 2.2 POST `/admin-api/oa/task/{id}/start`
+### 2.2 POST `/admin-api/ops/task/{id}/start`
 
 **业务**：
 - 校验当前用户 = `assignee_id`
@@ -273,7 +287,7 @@
 
 ---
 
-### 2.3 POST `/admin-api/oa/task/{id}/complete`
+### 2.3 POST `/admin-api/ops/task/{id}/complete`
 
 **请求体**：
 
@@ -293,7 +307,7 @@
 
 ---
 
-### 2.4 POST `/admin-api/oa/task/{id}/submit-review`
+### 2.4 POST `/admin-api/ops/task/{id}/submit-review`
 
 **业务**：
 - 状态：`COMPLETED` 或 `IN_PROGRESS` → `PENDING_REVIEW`
@@ -302,7 +316,7 @@
 
 ---
 
-### 2.5 GET `/admin-api/oa/task/my-tasks`
+### 2.5 GET `/admin-api/ops/task/my-tasks`
 
 **业务**：
 - 默认查询当前用户被分配的任务
@@ -310,7 +324,7 @@
 
 ---
 
-### 2.6 GET `/admin-api/oa/task/{id}/execute`（需求 4–5，✅ S-12）
+### 2.6 GET `/admin-api/ops/task/{id}/execute`（需求 4–5，✅ S-12）
 
 **响应** `TaskExecuteVO`：
 
@@ -359,11 +373,11 @@
 - `ipGroupTabs`：同计划、同节点、同赛事的多 IP 组并行任务 Tab；**仅 sibling 数 > 1 时非空**（详见 [API-M2-计划管理 §11](API-M2-计划管理.md)）。
 - **列表** `GET /task/list` · `/my-tasks` 的 `TaskVO` 另含 `nodeType` + `linkedContent`（至少 `id`/`status`），供 ADR-079 按钮显隐。
 
-### 2.7 POST `/admin-api/oa/task/{id}/execute/save`（✅ S-12）
+### 2.7 POST `/admin-api/ops/task/{id}/execute/save`（✅ S-12）
 
 保存执行页草稿（交付说明等，字段待 BLK 定稿）。
 
-### 2.8 POST `/admin-api/oa/task/{id}/execute/complete`（需求 5，✅ S-12 · ADR-079）
+### 2.8 POST `/admin-api/ops/task/{id}/execute/complete`（需求 5，✅ S-12 · ADR-079）
 
 **请求体**（可选，与 `complete` 对齐）：
 
@@ -383,7 +397,7 @@
 
 ## 3. 内容管理 API
 
-### 3.1 GET `/admin-api/oa/content/list`
+### 3.1 GET `/admin-api/ops/content/list`
 
 **请求参数**：
 
@@ -401,7 +415,7 @@
 
 ---
 
-### 3.2 POST `/admin-api/oa/content/create`
+### 3.2 POST `/admin-api/ops/content/create`
 
 **请求体** `ContentCreateReq`：
 
@@ -444,7 +458,7 @@
 - `layoutJson` / `layoutHtml`：当 `bodyFormat=LAYOUT` 时 `layoutJson` 必填；服务端同步生成/校验 `layoutHtml`
 - `layoutTemplateId` 可选；若传则校验模板存在且类型匹配（**2011**）
 
-### 3.2.6 POST `/admin-api/oa/content/{id}/apply-layout-template`（草案 · S-14）
+### 3.2.6 POST `/admin-api/ops/content/{id}/apply-layout-template`（草案 · S-14）
 
 **请求体** `ContentApplyLayoutTemplateReq`：
 
@@ -465,21 +479,21 @@
 
 ---
 
-### 3.2.1 GET `/admin-api/oa/content/by-task?taskId=`（✅ S-12）
+### 3.2.1 GET `/admin-api/ops/content/by-task?taskId=`（✅ S-12）
 
 返回任务关联内容（0..1），供执行页与编辑页预加载。
 
-### 3.2.2 GET `/admin-api/oa/content/script-ref?competitionId=`（✅ S-13）
+### 3.2.2 GET `/admin-api/ops/content/script-ref?competitionId=`（✅ S-13）
 
 返回同赛事 `documentType=SHORT_VIDEO_SCRIPT` 且 `status=COMPLETED` 的文档正文（供短视频引用）。
 
-### 3.2.3 POST `/admin-api/oa/content/{id}/confirm`（遗留）
+### 3.2.3 POST `/admin-api/ops/content/{id}/confirm`（Spec 历史 / 当前未实现）
 
-**业务**：`DRAFT` → `COMPLETED`（**不推荐**；新流程用 `submit-review`，ADR-017）。
+**业务（旧稿）**：`DRAFT` → `COMPLETED`。**现网**无此端点；请用 `POST /content/{id}/submit-review`（ADR-017）。
 
 ---
 
-### 3.2.4 GET `/admin-api/oa/content/review-config`（✅ ADR-017）
+### 3.2.4 GET `/admin-api/ops/content/review-config`（✅ ADR-017）
 
 **响应** `ContentReviewConfigVO`：
 
@@ -494,19 +508,19 @@
 
 ---
 
-### 3.2.5 GET `/admin-api/oa/content/ai-prompt-options`（✅ 2026-06-13）
+### 3.2.5 GET `/admin-api/ops/content/ai-prompt-options`（Spec 历史 / 当前未实现）
 
-按 `contentType` / `documentType` 返回可选 M8 提示词列表（AI 弹窗）。
+按 `contentType` / `documentType` 返回可选 M8 提示词列表（AI 弹窗）。**`ProductionContentController` 无此路由**；AI 弹窗以 `GET /admin-api/ops/ai-content/models` 等 `AiContentController` 为准。
 
 ---
 
-### 3.3 PUT `/admin-api/oa/content/update`
+### 3.3 PUT `/admin-api/ops/content/update`
 
 同 create + `id`。
 
 ---
 
-### 3.4 POST `/admin-api/oa/content/{id}/submit-review`
+### 3.4 POST `/admin-api/ops/content/{id}/submit-review`
 
 **业务**（ADR-017）：
 - 校验 `ipGroupId`、内容完整性
@@ -515,7 +529,7 @@
 
 ---
 
-### 3.5 POST `/admin-api/oa/content/{id}/review`
+### 3.5 POST `/admin-api/ops/content/{id}/review`
 
 **请求体** `ContentReviewReq`：
 
@@ -535,31 +549,41 @@
 
 ---
 
-### 3.5.1 GET `/admin-api/oa/content/{id}/publish-options`（✅ ADR-022）
+### 3.5.1 GET `/admin-api/ops/content/{id}/publish-options`（Spec 历史 / 当前未实现 · ADR-022 草案）
 
-**权限**：`oa:content:publish`
-
-**业务**：内容状态须为 `PENDING_PUBLISH`；返回按平台分组的、已配置 `publish_enabled=1` 的 NORMAL 账号。
+**权限（旧稿）**：`oa:content:publish`。**现网**无 publish-options / publish 端点；Football 方案上下架见 `POST /content/{id}/shelf-on` · `shelf-off`（ADR-054）。
 
 ---
 
-### 3.5.2 POST `/admin-api/oa/content/{id}/publish`（✅ ADR-022）
+### 3.5.2 POST `/admin-api/ops/content/{id}/publish`（Spec 历史 / 当前未实现 · ADR-022 草案）
 
-**权限**：`oa:content:publish`
+**请求体（旧稿）** `ContentPublishReq`：`platformType` + `accountIds[]`。**未在 `ProductionContentController` 实现**。
 
-**请求体** `ContentPublishReq`：
+---
 
-```json
-{
-  "platformType": "DOUYIN",
-  "accountIds": [9006, 9007]
-}
-```
+### 3.8 Football 方案与上下架（ADR-054 · 现网 `ProductionContentController`）
 
-**业务**：
-- 校验账号 tenant / 平台 / 发布权限
-- 逐账号调用 `PlatformPublishAdapter`（Phase 2：`DevStubPlatformPublishAdapter` mock）
-- 全部成功 → `PUBLISHED`，写入 `oa_content_publish_record`
+> UX：内容抽屉/编辑页「同步 Football 方案」「上架/下架」· [`UX-M2-内容生产.md`](../product/UX-M2-内容生产.md) P-M2-006/007
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/admin-api/ops/content/{id}/football-scheme` | Master + ext 组装 VO（含上架状态） |
+| POST | `/admin-api/ops/content/{id}/sync-football-scheme` | 幂等重试双写 Football 草稿 |
+| POST | `/admin-api/ops/content/{id}/shelf-on` | 上架（Football 侧状态） |
+| POST | `/admin-api/ops/content/{id}/shelf-off` | 下架 |
+
+**权限**：与内容写权限一致（`ops:content:update` / `oa:content:update` 过渡）。**未实现** legacy `publish-options` / `publish`（§3.5.1–3.5.2）。
+
+### 3.9 排版端点（摘要 · 详规见 AI 排版增量）
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/admin-api/ops/content/{id}/typeset/ai-semantic/preview` | AI 语义排版预览（LLM） |
+| POST | `/admin-api/ops/content/{id}/typeset/ai-semantic/apply` | AI 语义排版写回 |
+| POST | `/admin-api/ops/content/typeset` | 编辑态一键排版（无 id） |
+| POST | `/admin-api/ops/content/{id}/typeset` | 带内容 id 一键排版 · `mode=FOOTBALL_AI` |
+
+详请求/响应字段：[`API-M2-AI排版增量.md`](./API-M2-AI排版增量.md) · UX：[`UX-M2-AI排版增量.md`](../product/UX-M2-AI排版增量.md)。
 
 ---
 
@@ -576,7 +600,7 @@
 
 ---
 
-### 3.6 DELETE `/admin-api/oa/content/{id}`
+### 3.6 DELETE `/admin-api/ops/content/{id}`
 
 **业务**（S-R22-Mike）：
 - 仅 `DRAFT` / `REJECTED` 可删除
@@ -589,7 +613,9 @@
 
 ---
 
-### 3.7 POST `/admin-api/oa/content/ai-generate`（✅ 真实 LLM）
+### 3.7 POST `/admin-api/ops/ai-content/generate`（✅ 真实 LLM · `AiContentController`）
+
+> 按内容 ID 触发现网生成：`POST /admin-api/ops/content/{id}/generate` · 失败重试 §3.6a。
 
 **请求体** `ContentAiGenerateReq`：
 
@@ -634,7 +660,7 @@
 
 ## 4. 知识库 API
 
-### 4.1 GET `/admin-api/oa/knowledge/list`
+### 4.1 GET `/admin-api/ops/knowledge/list`
 
 **请求参数**：
 
@@ -648,7 +674,7 @@
 
 ---
 
-### 4.2 POST `/admin-api/oa/knowledge/create`
+### 4.2 POST `/admin-api/ops/knowledge/create`
 
 **请求体**：
 
@@ -669,23 +695,22 @@
 
 ---
 
-### 4.3 PUT `/admin-api/oa/knowledge/update`
+### 4.3 PUT `/admin-api/ops/knowledge/update`
 
 ---
 
-### 4.4 GET `/admin-api/oa/knowledge/search?keyword=xxx`
+### 4.4 GET `/admin-api/ops/knowledge/search?keyword=xxx`（Spec 历史 / 当前未实现）
 
-**业务**：
-- ES/全文搜索（v1.0 简化为 MySQL LIKE）
+**业务（旧稿）**：ES/全文搜索。**现网**用 `GET /admin-api/ops/knowledge/list?title=`（及 `category` / `tags`）模糊查询。
 
 ---
 
 ## 6. 公推模板库 API（FR-M2-005 · 草案 · S-14）
 
-> **路径前缀**：`/admin-api/oa/layout-template/*`  
+> **路径前缀**：`/admin-api/ops/layout-template/*`（`LayoutTemplateController`）  
 > **存储格式**：见 [`ADR-019`](../adr/ADR-019-M2-公推模板库存储与导入.md)
 
-### 6.1 GET `/admin-api/oa/layout-template/list`
+### 6.1 GET `/admin-api/ops/layout-template/list`
 
 **请求参数**：
 
@@ -720,13 +745,13 @@
 
 ---
 
-### 6.2 GET `/admin-api/oa/layout-template/{id}`
+### 6.2 GET `/admin-api/ops/layout-template/{id}`
 
 **响应** `LayoutTemplateDetailVO`：含 `layoutJson`、`layoutHtml`（只读冗余）。
 
 ---
 
-### 6.3 GET `/admin-api/oa/layout-template/select-list`
+### 6.3 GET `/admin-api/ops/layout-template/select-list`
 
 **用途**：内容创作页模板选择器（轻量列表）。
 
@@ -739,7 +764,7 @@
 
 ---
 
-### 6.4 POST `/admin-api/oa/layout-template/create`
+### 6.4 POST `/admin-api/ops/layout-template/create`
 
 **请求体** `LayoutTemplateCreateReq`：
 
@@ -764,20 +789,20 @@
 
 ---
 
-### 6.5 PUT `/admin-api/oa/layout-template/update`
+### 6.5 PUT `/admin-api/ops/layout-template/update`
 
 同 create + `id`；已停用模板可编辑。
 
 ---
 
-### 6.6 DELETE `/admin-api/oa/layout-template/{id}`
+### 6.6 DELETE `/admin-api/ops/layout-template/{id}`
 
 - 逻辑删除；若被 `oa_production_content.layout_template_id` 引用 → **仍允许删除**（内容保留快照）
 - 无引用要求
 
 ---
 
-### 6.7 POST `/admin-api/oa/layout-template/import-url`（BLK-M2-012）
+### 6.7 POST `/admin-api/ops/layout-template/import-url`（BLK-M2-012）
 
 **请求体**：
 
@@ -804,7 +829,7 @@
 
 ---
 
-### 6.8 POST `/admin-api/oa/layout-template/import-docx`（BLK-M2-013/014）
+### 6.8 POST `/admin-api/ops/layout-template/import-docx`（BLK-M2-013/014）
 
 **请求**：`multipart/form-data`
 
@@ -818,7 +843,7 @@
 
 ---
 
-### 6.9 POST `/admin-api/oa/layout-template/import-paste`（Fallback）
+### 6.9 POST `/admin-api/ops/layout-template/import-paste`（Fallback）
 
 **请求体**：
 
@@ -834,7 +859,7 @@
 
 ---
 
-### 6.10 GET `/admin-api/oa/layout-template/import-job/{jobId}`
+### 6.10 GET `/admin-api/ops/layout-template/import-job/{jobId}`
 
 **响应** `LayoutImportJobVO`：
 
@@ -893,3 +918,13 @@
 | `platform` | `<DictSelect dict-type="dict_platform_type" />` | 平台字典 | 1503 |
 | `reviewStage` | `<DictSelect dict-type="dict_review_stage" />` | 审核阶段 | 1503 |
 | `layoutTemplateId` | `<LayoutTemplateSelect />` | 公推版式模板 | 1501 / 2011 |
+
+---
+
+## CHANGELOG
+
+| 日期 | 版本 | 说明 |
+|------|------|------|
+| 2026-10-02 | v1.7 | §3.8 Football 方案/上下架 · §3.9 排版端点摘要 |
+| 2026-10-02 | v1.6 | 全文 `/oa/` → `/ops/` 与 Controller 对齐；标注未实现端点；AI 生成路径改为 `ai-content/generate` |
+| 2026-10-02 | v1.5 | §0 路径 SSOT 声明 |

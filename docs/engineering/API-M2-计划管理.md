@@ -1,6 +1,6 @@
 # API-M2-计划管理
 
-> **版本**：v1.6 | 2026-08-07  
+> **版本**：v1.1 | 2026-08-07 | 2026-10-02  
 > **关联 PRD**：[`PRD-M2-内容生产.md`](../product/PRD-M2-内容生产.md) § FR-M2-009  
 > **实现**：`ContentPlanController` · `MatchController` · **ADR**：[`ADR-012`](../adr/ADR-012-计划管理任务联动.md) · [`ADR-016`](../adr/ADR-016-M2-节点类型与任务内容关联.md) · [`ADR-070`](../adr/ADR-070-计划多IP组创建.md)
 
@@ -8,13 +8,13 @@
 
 ## 0. 通用说明
 
-- 基路径：`/admin-api/oa/plan`
+- 基路径：`/admin-api/ops/plan`
 - Phase 1 计划写接口**未加**方法级 `@PreAuthorize`（与 M2 其他写接口一致，Gate S2 策略）；租户隔离 + 终止审批岗位校验在 Service 层。
 - 终止审批：`approveTerminate` / `rejectTerminate` 要求当前用户 `position=OPS_LEADER`，否则 **403**（`OaErrorCodes.FORBIDDEN`）。
 
 ---
 
-## 1. GET `/admin-api/oa/plan/list`
+## 1. GET `/admin-api/ops/plan/list`
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
@@ -35,7 +35,7 @@
 | ipGroupNames | String[] | 与 `ipGroupIds` 对齐 |
 | ipGroups | ContentPlanIpGroupVO[] | `{ ipGroupId, ipGroupName }` |
 
-## 2. GET `/admin-api/oa/plan/get?id=`
+## 2. GET `/admin-api/ops/plan/get?id=`
 
 返回计划详情 + `competitions` + `steps` + **`tasks`**。
 
@@ -51,7 +51,7 @@
 
 **ContentPlanIpGroupVO**：`{ ipGroupId, ipGroupName }`。
 
-## 3. POST `/admin-api/oa/plan/create`
+## 3. POST `/admin-api/ops/plan/create`
 
 ```json
 {
@@ -106,7 +106,7 @@
 
 **响应**：`CommonResult<Long>`（计划 id）
 
-## 4. PUT `/admin-api/oa/plan/update`
+## 4. PUT `/admin-api/ops/plan/update`
 
 **仅草稿（`DRAFT`）可编辑**；非草稿 → **2023**。
 
@@ -143,11 +143,11 @@
 
 **响应**：`CommonResult<Boolean>`
 
-## 5. POST `/admin-api/oa/plan/{id}/start`
+## 5. POST `/admin-api/ops/plan/{id}/start`
 
 草稿 → 进行中；计划任务 `PLAN_DRAFT` → `PENDING`，`visible_in_list=1`。
 
-## 6. POST `/admin-api/oa/plan/{id}/terminate`
+## 6. POST `/admin-api/ops/plan/{id}/terminate`
 
 进行中 → 终止审批中（`TERMINATE_PENDING`）。
 
@@ -159,21 +159,21 @@
 
 非进行中状态 → **2023**。
 
-## 7. POST `/admin-api/oa/plan/{id}/terminate/approve`
+## 7. POST `/admin-api/ops/plan/{id}/terminate/approve`
 
 仅 `position=OPS_LEADER`；计划与关联任务 → `TERMINATED`。
 
-## 8. POST `/admin-api/oa/plan/{id}/terminate/reject`
+## 8. POST `/admin-api/ops/plan/{id}/terminate/reject`
 
 终止审批中 → 进行中（`IN_PROGRESS`）。仅 `OPS_LEADER`。
 
-## 9. DELETE `/admin-api/oa/plan/delete?id=`
+## 9. DELETE `/admin-api/ops/plan/delete?id=`
 
 仅草稿可删；非草稿 → **2023**。级联删除计划赛事/步骤、junction 行及关联 `oa_task`。
 
 ---
 
-## 10. POST `/admin-api/oa/plan/preview-tasks`
+## 10. POST `/admin-api/ops/plan/preview-tasks`
 
 创建向导内按模板 + 赛事预览任务清单（不写库）。对每个所选 IP 组分别按 SOP 节点 × 赛事生成预览行。
 
@@ -202,7 +202,7 @@
 
 ## 11. 任务执行上下文（多 IP 组 Tab）
 
-计划任务进入执行页时，[`API-M2-内容生产`](API-M2-内容生产.md) §2.6 `GET /admin-api/oa/task/{id}/execute` 响应 `TaskExecuteVO` 额外携带：
+计划任务进入执行页时，[`API-M2-内容生产`](API-M2-内容生产.md) §2.6 `GET /admin-api/ops/task/{id}/execute` 响应 `TaskExecuteVO` 额外携带：
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
@@ -228,7 +228,7 @@
 
 > 前端**禁止**直连外部域名（CORS）；统一经本模块后端转发。外部 API **无 tenant**，代理层不做租户过滤。
 
-### 13.1 GET `/admin-api/oa/match/list`
+### 13.1 GET `/admin-api/ops/match/list`
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
@@ -253,7 +253,7 @@
 | matchTimeRaw | matchTime | 原始毫秒时间戳 |
 | lotteryType | lotteryType / 默认 `jc` | 竞彩类型 |
 
-### 13.2 GET `/admin-api/oa/match/leagues`
+### 13.2 GET `/admin-api/ops/match/leagues`
 
 返回联赛下拉列表（转发 `/filter/competitions/flat`）。
 
