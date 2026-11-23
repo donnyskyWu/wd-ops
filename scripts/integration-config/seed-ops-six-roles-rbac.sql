@@ -231,6 +231,29 @@ WHERE r.code = 'data_analyst' AND r.tenant_id = 1 AND r.deleted = b'0'
       WHERE rm.role_id = r.id AND rm.menu_id = m.id AND rm.deleted = b'0'
   );
 
+-- ADR-094：公司资产管理（V221 新菜单/按钮）— 已有 6108 的租户角色补缺
+-- 须先于本站执行 seed-oa-system-menu.sql；本地可另跑 patch-company-asset-menu-rbac.sql
+INSERT INTO system_role_menu (role_id, menu_id, creator, tenant_id, user_type)
+SELECT r.id, m.id, 'adr-094-seed', 1, 2
+FROM system_role r
+INNER JOIN system_menu m ON m.id IN (
+    6108, 6460, 6461, 6462, 6463, 6436, 6437, 6438, 6439, 6440, 6411, 6412, 6413,
+    6441, 6442, 6443, 6444, 6445, 6446,
+    6447, 6448, 6449, 6450, 6451, 6452,
+    6414, 6415, 6416, 6417, 6174
+)
+WHERE r.tenant_id = 1
+  AND r.deleted = b'0'
+  AND m.deleted = b'0'
+  AND EXISTS (
+      SELECT 1 FROM system_role_menu x
+      WHERE x.role_id = r.id AND x.menu_id = 6108 AND x.deleted = b'0'
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM system_role_menu rm
+      WHERE rm.role_id = r.id AND rm.menu_id = m.id AND rm.deleted = b'0'
+  );
+
 COMMIT;
 
 -- Expected menu counts (ADR-064 §5):

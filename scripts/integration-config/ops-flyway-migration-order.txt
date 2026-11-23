@@ -1,5 +1,5 @@
 # Flyway migration order — SSOT: football-module-ops-server/db/migration/
-# Generated: 2026-08-25 · SQL count: 186 · Latest: V191__drop_legacy_sys_identity_harness.sql
+# Generated: 2026-11-23 · SQL count: 207 · Latest: V227__ops_company_asset_menu_groups.sql
 # Pack copy: 01-database-shenyu-ops/flyway-sql/ (self-contained, no submodule needed)
 # Java only (NOT in this list): V113__migrate_internal_collect_to_m4 — see V113-java-migration-NOTE.md
 # Excluded non-Flyway file in flyway-sql/: (none — 184 SQL only)
@@ -190,3 +190,24 @@ V188__m2_work_task_marketing_live_drain.sql
 V189__drop_work_task_match_pool.sql
 V190__drop_legacy_sys_harness.sql
 V191__drop_legacy_sys_identity_harness.sql
+V207__ops_account_stage_and_group_positions.sql
+V208__ops_week_and_day_plan.sql
+V209__ops_live_session_execution.sql
+V210__ops_group_goal.sql
+V211__ops_exit_line_and_domain.sql
+V212__ops_domain_detect_and_exit_line_group.sql
+V213__ops_report_grain_and_view_dict.sql
+V214__plan_template_nullable_and_report_view.sql
+V215__ops_company_goal.sql
+V216__ops_day_gmv_traffic_and_month_traffic.sql
+V217__ops_goal_menu_nest.sql
+V218__ops_group_goal_confirm.sql
+V219__ops_company_goal_confirm.sql
+V220__ops_work_report_menu.sql
+V221__ops_company_asset_menu_consolidation.sql
+V222__ops_outsourced_realname.sql
+V223__ops_device.sql
+V224__ops_server.sql
+V225__ops_website.sql
+V226__ops_domain_server_exit_line.sql
+V227__ops_company_asset_menu_groups.sql

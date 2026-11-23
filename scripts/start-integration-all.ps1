@@ -200,6 +200,93 @@ function Stop-MemberMockIfBlocking {
         Start-Sleep -Seconds 2
     }
 }
+function Test-JarHasMainClass {
+    param([Parameter(Mandatory = $true)][string]$JarPath)
+    if (-not (Test-Path -LiteralPath $JarPath)) { return $false }
+    # Thin module jars in this monorepo are ~0.6MB and lack Main-Class; fat boot jars are 100MB+.
+    if ((Get-Item -LiteralPath $JarPath).Length -lt 5MB) { return $false }
+    try {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+        $zip = [System.IO.Compression.ZipFile]::OpenRead($JarPath)
+        try {
+            $entry = $zip.Entries | Where-Object { $_.FullName -eq "META-INF/MANIFEST.MF" } | Select-Object -First 1
+            if (-not $entry) { return $false }
+            $reader = New-Object System.IO.StreamReader($entry.Open())
+            try {
+                $manifest = $reader.ReadToEnd()
+            } finally {
+                $reader.Close()
+            }
+            return [bool]($manifest -match '(?m)^Main-Class:\s*\S+')
+        } finally {
+            $zip.Dispose()
+        }
+    } catch {
+        return $false
+    }
+}
+
+function Resolve-MatchServerExecutableJar {
+    param([Parameter(Mandatory = $true)][string]$Root)
+    # Maven leaves a ~643KB thin jar (no Main-Class) at target/*.jar; the runnable Spring Boot
+    # assembly lives inside target/*.zip and/or the previously verified tmp-match-run copy.
+    $targetThin = Join-Path $Root "football-backend-saas\football-module-match\football-module-match-server\target\football-module-match-server.jar"
+    $targetZip = Join-Path $Root "football-backend-saas\football-module-match\football-module-match-server\target\football-module-match-server.zip"
+    $cachedFat = Join-Path $Root "tmp-match-run\football-module-match-server.jar"
+
+    if (Test-JarHasMainClass $cachedFat) {
+        Write-Host "[match] using executable jar: $cachedFat ($([math]::Round((Get-Item -LiteralPath $cachedFat).Length / 1MB)) MB)"
+        return $cachedFat
+    }
+    if (Test-JarHasMainClass $targetThin) {
+        Write-Host "[match] using executable jar: $targetThin"
+        return $targetThin
+    }
+
+    if (Test-Path -LiteralPath $targetZip) {
+        $extractDir = Join-Path $Root "tmp-match-run"
+        New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+        $dest = Join-Path $extractDir "football-module-match-server.jar"
+        Write-Host "[match] extracting executable jar from distribution zip -> $dest"
+        try {
+            Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+            $zip = [System.IO.Compression.ZipFile]::OpenRead($targetZip)
+            try {
+                $entry = $zip.Entries | Where-Object { $_.Name -eq "football-module-match-server.jar" } | Select-Object -First 1
+                if (-not $entry) {
+                    Write-Warning "[match] zip has no nested football-module-match-server.jar"
+                } else {
+                    $inStream = $entry.Open()
+                    try {
+                        $outStream = [System.IO.File]::Create($dest)
+                        try {
+                            $inStream.CopyTo($outStream)
+                        } finally {
+                            $outStream.Close()
+                        }
+                    } finally {
+                        $inStream.Close()
+                    }
+                }
+            } finally {
+                $zip.Dispose()
+            }
+        } catch {
+            Write-Warning "[match] failed to extract from zip: $_"
+        }
+        if (Test-JarHasMainClass $dest) {
+            Write-Host "[match] using extracted executable jar: $dest ($([math]::Round((Get-Item -LiteralPath $dest).Length / 1MB)) MB)"
+            return $dest
+        }
+    }
+
+    if (Test-Path -LiteralPath $targetThin) {
+        Write-Warning "[match] target jar exists but has no Main-Class (thin ~$((Get-Item -LiteralPath $targetThin).Length) bytes): $targetThin"
+        Write-Warning "[match] place a Spring Boot fat jar at tmp-match-run\football-module-match-server.jar or rebuild the match-server zip distribution"
+    }
+    return $null
+}
+
 function Start-IntegrationJar {
     param(
         [string]$Title,
@@ -374,7 +461,7 @@ $MpJar = Join-Path $Root "football-backend-saas\football-module-mp\football-modu
 $SystemJar = Join-Path $Root "football-backend-saas\football-module-system\football-module-system-server\target\football-module-system-server.jar"
 $InfraJar = Join-Path $Root "football-backend-saas\football-module-infra\football-module-infra-server\target\football-module-infra-server.jar"
 $MemberJar = Join-Path $Root "football-backend-saas\football-module-member\football-module-member-server\target\football-module-member-server.jar"
-$MatchJar = Join-Path $Root "football-backend-saas\football-module-match\football-module-match-server\target\football-module-match-server.jar"
+$MatchJar = Resolve-MatchServerExecutableJar -Root $Root
 $PayJar = Join-Path $Root "football-backend-saas\football-module-pay\football-module-pay-server\target\football-module-pay-server.jar"
 $MatchOverlay = if ($Beta) {
     Join-Path $Root "scripts\integration-config\match-integration-overlay-beta.yml"
@@ -457,19 +544,45 @@ if ($WantFullMemberServer) {
 }
 Start-Sleep -Seconds 5
 
-# match-server :48088 �� scheme edit needs GET /admin-api/match/lottery-schedule/getCzIssue
+# match-server :48088 — scheme edit needs GET /admin-api/match/lottery-schedule/getCzIssue
+# IMPORTANT: do NOT use the thin target/*.jar (~643KB, no Main-Class); Resolve-MatchServerExecutableJar
+# prefers tmp-match-run fat jar / zip-nested Spring Boot jar.
 if (Test-PortListen -Port 48088) {
     Write-Host "[ok] Port 48088 in use - assuming match-server is running"
-} elseif (Test-Path $MatchJar) {
+} elseif ($MatchJar -and (Test-Path -LiteralPath $MatchJar) -and (Test-JarHasMainClass $MatchJar)) {
     $matchCfg = if (Test-Path $MatchOverlay) { "$Overlay,$MatchOverlay" } else { $Overlay }
-    Start-IntegrationJar -Title "match-server" -Port 48088 -Jar $MatchJar -LogFile (Join-Path $LogDir "match-server-integration.log") `
+    $matchLog = Join-Path $LogDir "match-server-integration.log"
+    Start-IntegrationJar -Title "match-server" -Port 48088 -Jar $MatchJar -LogFile $matchLog `
         -ActiveProfiles $FootballProfiles -ExtraConfig $matchCfg
+    # Detached Start-Process returns immediately; wait until LISTEN or actuator responds.
+    $matchDeadline = (Get-Date).AddSeconds([Math]::Min(120, [Math]::Max(60, $WaitSeconds)))
+    $matchUp = $false
+    while ((Get-Date) -lt $matchDeadline) {
+        if (Test-PortListen -Port 48088) {
+            $matchUp = $true
+            break
+        }
+        try {
+            $null = Invoke-WebRequest -Uri "http://127.0.0.1:48088/actuator/health" -UseBasicParsing -TimeoutSec 3
+            $matchUp = $true
+            break
+        } catch {
+            Start-Sleep -Seconds 3
+        }
+    }
+    if ($matchUp) {
+        Write-Host "[ready] match-server :48088"
+    } else {
+        Write-Warning "[match] :48088 still DOWN after wait — see $matchLog (and tmp-match-run\match.log)"
+    }
 } else {
+    Write-Warning "match-server executable JAR missing (thin target jar has no Main-Class)."
+    Write-Warning "  Fix: ensure tmp-match-run\football-module-match-server.jar (~188MB boot jar) or target\*.zip distribution exists."
     $mockMatchPy = Join-Path $Root "scripts\integration-config\mock-match-server.py"
     if (Test-Path $mockMatchPy) {
         $py = if (Test-CommandExists "python") { "python" } elseif (Test-CommandExists "py") { "py" } else { $null }
         if ($py) {
-            Write-Host "[start] match-mock :48088 (getCzIssue stub; build match-server JAR for full match APIs)"
+            Write-Host "[start] match-mock :48088 (getCzIssue stub; need executable match-server JAR for full match APIs)"
             Start-DevWindow -Title "match-mock :48088" -WorkingDirectory (Split-Path $mockMatchPy) `
                 -Command "& '$py' '$mockMatchPy'" -LogFile (Join-Path $LogDir "match-mock.log")
         } else {
@@ -477,7 +590,6 @@ if (Test-PortListen -Port 48088) {
         }
     }
 }
-Start-Sleep -Seconds 3
 
 Start-IntegrationJar -Title "system-server" -Port 48081 -Jar $SystemJar -LogFile (Join-Path $LogDir "system-server-integration.log") `
     -ActiveProfiles $FootballProfiles -ExtraConfig $Overlay
@@ -576,6 +688,7 @@ Write-Host "`n--- Waiting for key endpoints (up to ${WaitSeconds}s) ---"
 $null = Wait-HttpEndpoint -Url "http://127.0.0.1:48081/actuator/health" -TimeoutSec $WaitSeconds -Label "system-server"
 # Gateway boots ~40s; tenant route needs system-server — allow full WaitSeconds (was capped at 60s → false DOWN)
 $null = Wait-HttpEndpoint -Url "http://127.0.0.1:48080/admin-api/system/tenant/simple-list" -TimeoutSec $WaitSeconds -Label "gateway"
+$null = Wait-HttpEndpoint -Url "http://127.0.0.1:48088/actuator/health" -TimeoutSec ([Math]::Min(120, $WaitSeconds)) -Label "match-server" -Port 48088
 if (-not $SkipOa) {
     $null = Wait-HttpEndpoint -Url "http://127.0.0.1:48094/actuator/health" -FallbackUrl "http://127.0.0.1:48094/v3/api-docs" -Port 48094 -TimeoutSec ([Math]::Min(60, $WaitSeconds)) -Label "football-module-ops"
 }

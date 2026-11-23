@@ -499,8 +499,8 @@
 ## 6. 个人账号 API（Phase 2 · ADR-060 Closed-Accept）
 
 > **Football 路由（前端）**：`#/ops/internal/personal-account` · [`UX-M4` P-M4-010](../product/UX-M4-账号管理.md)  
-> **实现状态**：[`GAP-INVENTORY`](../../delivery/e2e-artifacts/P5-MIGRATE-8-cutover/GAP-INVENTORY.md) — **`/internal/**` 无真实 Controller**，现网为 `DeferredCutoverStubController`（奥创/M10 绑死 · Out of Scope Phase 1）。  
-> **规范路径（目标）**：`/admin-api/ops/internal/personal-account/**`；下文保留 **Spec 契约** 供 Phase 2，**勿**按已实现验收。
+> **实现状态**：**P1-⑥ ✅**（ADR-094）— `PersonalWechatAccountController` · `WeworkAccountController` · `WeworkEmployeeController`；`/internal/triple-rel` 仍为 ADR-060 stub。  
+> **规范路径**：`/admin-api/ops/internal/personal-account/**` · `/admin-api/ops/internal/wework/**`
 
 ### 6.1 GET `/admin-api/ops/internal/personal-account/list`
 

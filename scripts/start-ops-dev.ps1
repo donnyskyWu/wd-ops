@@ -17,6 +17,10 @@
 # only stubs login Feign and returns HTTP 404 for article/* -> UI "服务器内部错误".
 # Opt out (login smoke only): -UseMemberMock
 #
+# match-server (:48088): start-integration-all resolves an executable Spring Boot jar
+# (tmp-match-run fat jar / zip nested jar). The Maven thin target/*.jar (~643KB, no Main-Class)
+# must NOT be used — java -jar exits immediately with "no main manifest attribute".
+#
 # Usage (from repo root):
 #   .\scripts\start-ops-dev.ps1              # daily: restart, skip Maven build, member JAR
 #   .\scripts\start-ops-dev.ps1 -FirstRun    # first run / big changes: Maven build (+ member)
