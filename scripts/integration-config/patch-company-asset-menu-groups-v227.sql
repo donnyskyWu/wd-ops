@@ -1,5 +1,5 @@
 -- ADR-094 选项 A：四分组目录（6460–6463）+ reparent；与 V227 Flyway 同内容（manual-local / idempotent）
--- 目标库：shenyu-system · 本地常用库名 shenyu-sys
+-- 目标库：shenyu-system（本地 integration 与 Beta 同名）
 
 SET NAMES utf8mb4;
 

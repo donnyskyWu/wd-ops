@@ -5,7 +5,7 @@ Usage:
   python scripts/integration-config/apply_v183_work_task_fix.py --target local
   python scripts/integration-config/apply_v183_work_task_fix.py --target test
 
-Local uses root@127.0.0.1 / shenyu-sys (fallback shenyu-system).
+Local uses root@127.0.0.1 / shenyu-system.
 Test uses ops-test-remote.env credentials.
 Also records flyway V183 on shenyu-ops when table exists.
 """
@@ -118,11 +118,11 @@ def record_flyway(host, port, user, password, database) -> None:
 
 
 def resolve_local_system_db(host, port, user, password) -> str:
-    # SSOT: football-integration-overlay.yml → localhost master = shenyu-sys (since 2026-08-18)
-    for db in ("shenyu-sys", "shenyu-system"):
-        if table_exists(host, port, user, password, db, "system_menu"):
-            return db
-    return "shenyu-sys"
+    # SSOT: football-integration-overlay.yml → localhost master = shenyu-system
+    db = "shenyu-system"
+    if table_exists(host, port, user, password, db, "system_menu"):
+        return db
+    return db
 
 
 def main() -> int:

@@ -749,11 +749,33 @@ WHERE NOT EXISTS (
 );
 
 INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted)
-SELECT 2, '停用', 'DISABLED', 'dict_account_status', 0, 'default', '', NULL, 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0'
+SELECT 2, '停用', 'DISABLED', 'dict_account_status', 0, 'default', '', 'legacy-map:DISABLED→DEPRECATED', 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0'
 FROM DUAL
 WHERE NOT EXISTS (
     SELECT 1 FROM system_dict_data sd WHERE sd.dict_type = 'dict_account_status' AND sd.value = 'DISABLED' AND sd.deleted = b'0'
 );
+
+-- ADR-109 dict_account_status 平台账号运营状态
+INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted)
+SELECT 2, '限流', 'RATE_LIMIT', 'dict_account_status', 0, 'warning', '', NULL, 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_dict_data sd WHERE sd.dict_type = 'dict_account_status' AND sd.value = 'RATE_LIMIT' AND sd.deleted = b'0');
+INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted)
+SELECT 3, '冷却', 'COOLING', 'dict_account_status', 0, 'warning', '', NULL, 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_dict_data sd WHERE sd.dict_type = 'dict_account_status' AND sd.value = 'COOLING' AND sd.deleted = b'0');
+INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted)
+SELECT 4, '已弃用', 'DEPRECATED', 'dict_account_status', 0, 'info', '', NULL, 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_dict_data sd WHERE sd.dict_type = 'dict_account_status' AND sd.value = 'DEPRECATED' AND sd.deleted = b'0');
+INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted)
+SELECT 5, '封1天', 'BAN_1D', 'dict_account_status', 0, 'danger', '', NULL, 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_dict_data sd WHERE sd.dict_type = 'dict_account_status' AND sd.value = 'BAN_1D' AND sd.deleted = b'0');
+INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted)
+SELECT 6, '封3天', 'BAN_3D', 'dict_account_status', 0, 'danger', '', NULL, 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_dict_data sd WHERE sd.dict_type = 'dict_account_status' AND sd.value = 'BAN_3D' AND sd.deleted = b'0');
+INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted)
+SELECT 7, '封7天', 'BAN_7D', 'dict_account_status', 0, 'danger', '', NULL, 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_dict_data sd WHERE sd.dict_type = 'dict_account_status' AND sd.value = 'BAN_7D' AND sd.deleted = b'0');
+INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted)
+SELECT 8, '封15天', 'BAN_15D', 'dict_account_status', 0, 'danger', '', NULL, 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_dict_data sd WHERE sd.dict_type = 'dict_account_status' AND sd.value = 'BAN_15D' AND sd.deleted = b'0');
+INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted)
+SELECT 9, '封30天', 'BAN_30D', 'dict_account_status', 0, 'danger', '', NULL, 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_dict_data sd WHERE sd.dict_type = 'dict_account_status' AND sd.value = 'BAN_30D' AND sd.deleted = b'0');
+INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted)
+SELECT 10, '封3年', 'BAN_3Y', 'dict_account_status', 0, 'danger', '', NULL, 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_dict_data sd WHERE sd.dict_type = 'dict_account_status' AND sd.value = 'BAN_3Y' AND sd.deleted = b'0');
+INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted)
+SELECT 11, '永封', 'BAN_FOREVER', 'dict_account_status', 0, 'danger', '', NULL, 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM system_dict_data sd WHERE sd.dict_type = 'dict_account_status' AND sd.value = 'BAN_FOREVER' AND sd.deleted = b'0');
 
 INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted)
 SELECT 1, '官方账号', 'OFFICIAL_ACCOUNT', 'dict_account_type', 0, 'default', '', NULL, 'deploy-dict-seed', NOW(), 'deploy-dict-seed', NOW(), b'0'

@@ -249,6 +249,7 @@
 | `settings_screenshot_key` | `<ImageUpload />` | 设置页截图（V85） |
 | `front_image_key` | `<ImageUpload />` | 正面照 |
 | `back_image_key` | `<ImageUpload />` | 背面照 |
+| `ip_group_id` | `<IpGroupTreeSelect scope="accessible" />`（可选） | `oa_ip_group` |
 
 #### 4.3.2 变更 2026-06-15（V85 · ADR-024）
 
@@ -488,7 +489,7 @@ Then DB `oa_account` 对应列写入；详情回显 enrich 姓名；密码不明
 
 #### 4.6.1 描述
 
-管理个微/企微的私域运营数据，个微通过奥创接口采集。
+管理个微/企微的私域运营数据；个微仅维护 `oa_personal_wechat_account` 业务字段（奥创凭证不在本页配置）。
 
 #### 4.6.2 数据项
 
@@ -499,26 +500,18 @@ Then DB `oa_account` 对应列写入；详情回显 enrich 姓名；密码不明
 | `account_name` | `<Input />` |
 | `wechat_id` | `<Input />` |
 | `contact_phone` | `<Input />`（明文，手动填写联系号） |
+| `ip_group_id` | `<IpGroupTreeSelect scope="accessible" />`（可选） | `oa_ip_group` |
 | `phone_id` | `<PhoneSelect />`（可选，保留列；表单不强制） |
-| `api_url` | `<Input />`（脱敏） |
-| `app_id` | `<Input />`（脱敏） |
-| `app_secret` | `<Input />`（脱敏） |
-| `token` | `<Input />`（脱敏） |
+| `friend_count` | `<InputNumber :min="0" />`（可选；**手动台账**，非奥创同步展示） |
+| `account_situation` | `<DictSelect dict-type="dict_account_risk_status" clearable />`（可选；对齐 Excel「账号情况」） |
+| `status` | `<DictSelect dict-type="dict_company_status" />` |
 
-**企微应用配置**（`oa_wework_account`）：
-
-| 字段 | 控件 |
-|------|------|
-| `account_name` | `<Input />` |
-| `corp_id` | `<Input />` |
-| `agent_id` | `<Input />` |
-| `secret` | `<Input />`（脱敏） |
-
-**企微员工账号**（`oa_wework_employee`，S-08b）：
+**企微账号（员工）**（`oa_wework_employee`，S-08b）：
 
 | 字段 | 控件 |
 |------|------|
-| `wework_account_id` | 关联当前企微应用配置（后端校验） |
+| `wework_account_id` | 后端关联 `oa_wework_account`（个人账号页不展示应用 CRUD；应用配置见 M8） |
+| `ip_group_id` | `<IpGroupTreeSelect scope="accessible" />`（可选） | `oa_ip_group` |
 | `nickname` | `<Input />` |
 | `wework_user_id` | `<Input />` |
 | `phone` | `<Input />` |
@@ -528,15 +521,24 @@ Then DB `oa_account` 对应列写入；详情回显 enrich 姓名；密码不明
 
 #### 4.6.3 业务规则
 
-- 奥创接口信息**只读展示**（脱敏）
-- 企微凭证 AES-256 加密
+- 个人账号页**不**展示/编辑奥创接口字段
+- 企微应用凭证在 M8「内部采集」维护（AES-256）；本页仅员工账号 CRUD
 
 #### 4.6.4 验收标准
 
 **AC-M4-006-1**（个微 CRUD + contact_phone 持久化）
-**AC-M4-006-2**（奥创接口脱敏）
-**AC-M4-006-3**（企微应用配置 CRUD）
-**AC-M4-006-4**（企微员工账号 CRUD + 关联应用配置）
+**AC-M4-006-2**（个微表单仅业务字段，无奥创配置入口）
+**AC-M4-006-3**（企微 Tab 仅员工账号列表/CRUD，无应用配置 Tab）
+**AC-M4-006-4**（企微员工账号 CRUD；`wework_account_id` 后端校验）
+**AC-M4-006-5**（个微 `friend_count` / `account_situation` CRUD + 列表回显；ADR-097）
+
+#### 4.6.5 后续切片（本版未实现 · 阻塞清单）
+
+| 项 | 说明 |
+|----|------|
+| 个微密码 | `login_password` / `pay_password` AES-256 **未入 PRD 数据项**；需单独安全评审与 AC 后方可开发 |
+| Excel 导入 | 目标：`POST /admin-api/ops/internal/personal-account/import/preview`（multipart）→ 行级校验摘要 + 可映射列；**确认导入**另 Slice；本期 **无 HTTP 实现** |
+| 导入列映射（预览契约） | 微信号 · 名称 · 联系电话 · 好友数 · 账号情况 · IP 组名 · 状态 |
 
 ---
 
@@ -685,6 +687,7 @@ Then DB `oa_account` 对应列写入；详情回显 enrich 姓名；密码不明
 
 | 日期 | 版本 | 说明 |
 |------|------|------|
+| 2026-11-24 | v1.6 | 资产盘点 P0：手机/个微/企微员工可选 `ip_group_id` + 列表筛选（ADR-096 · V228） |
 | 2026-06-15 | v1.2 | 公众号扩展、采集 Tab |
 | 2026-10-03 | v1.5 | §4.9 P-M4-001~011 页级锚点（含 stub Spec-only · 抽屉 UX SSOT） |
 | 2026-10-02 | v1.4 | 平台账号 list query 与 Controller 对齐；`ipGroupId` 列表筛选标为 Spec 历史 |

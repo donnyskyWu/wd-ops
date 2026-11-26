@@ -8,14 +8,18 @@
 
 ## 1. 平台账号状态机
 
-### 1.1 状态定义（`dict_account_status`）
+### 1.1 状态定义（`dict_account_status` · ADR-109）
+
+> `oa_account.status`；抖快 `shortVideoStatus`/`liveStatus` 为 Excel 原文，**不是**本字典。
 
 | 状态 | 字典 value | 含义 |
 |------|-----------|------|
 | 正常 | `NORMAL` | 账号正常使用 |
-| 异常 | `ABNORMAL` | 数据异常/登录异常 |
-| 封禁 | `BANNED` | 平台封禁 |
-| 注销 | `CANCELLED` | 已注销 |
+| 限流 | `RATE_LIMIT` | 平台限流 |
+| 冷却 | `COOLING` | 冷却期 |
+| 已弃用 | `DEPRECATED` | 不再运营 |
+| 封1天 … 永封 | `BAN_1D` … `BAN_FOREVER` | 封禁时长档位 |
+| _(legacy)_ | `DISABLED` 等 | 保留只读；新写入用上表 |
 
 ### 1.2 状态机
 

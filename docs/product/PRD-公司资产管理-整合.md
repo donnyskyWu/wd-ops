@@ -54,6 +54,7 @@
 | └ | 6439 | 服务器 | `server` | 页面 | P1-④ |
 | └ | 6411 | IP 地址 | `ip-address` | 页面 | P2-① · `oa_exit_line` |
 | └ | 6440 | 网站 | `website` | 页面 | P1-⑤ |
+| └ | 6472 | 小程序 | `miniprogram` | 页面 | ADR-110 · P0 |
 | └ | 6412 | 运营域名 | `ops-domain` | 页面 | 原开播资源 |
 | └ | 6413 | 检测页 | `domain-check` | 页面 | `visible=0`，域名检测 |
 
@@ -180,9 +181,17 @@
 
 **Out of P3-③**：域名改名全量编辑；`oa_exit_line` 扩字段；开卖任务自动改读域名直挂字段。
 
+### 4.6 资产盘点 IP 组挂接（P0 · 2026-11-24）
+
+| ID | 交付物 | 状态 |
+|----|--------|------|
+| INV-P0-IP | `V228`：`oa_phone` / `oa_personal_wechat_account` / `oa_wework_employee` 增可空 `ip_group_id`；三实体 CRUD + 列表 `ipGroupId` 筛选 + `ipGroupName` 富化；前端 `PhoneManage`、个微、企微员工 `IpGroupTreeSelect` | ✅ |
+
+**Out**：Excel 批量导入、资产总览按 IP 组聚合、平台账号式 `assertIpGroupAccessible` 必填。详见 [ADR-096](../adr/ADR-096-资产盘点IP组维度挂接.md)。
+
 ### 3.4 服务器（P1-④）
 
-- 表 `oa_server`：`tenant_id`、`company_id`（CompanySelect + 后端租户校验）、`name`、`provider`/`region`/`host_identifier` 可选、`status`（`dict_server_status`：IN_USE / IDLE / MAINTENANCE / DECOM）、`expire_date`、备注与标准审计字段。
+- 表 `oa_server`：`tenant_id`、`company_id`（CompanySelect + 后端租户校验）、`name`、`provider`（`dict_cloud_vendor`，可选 · `@InDict`）/`region`（手动输入）/`host_identifier` 可选、`status`（`dict_server_status`：IN_USE / IDLE / MAINTENANCE / DECOM）、`expire_date`、备注与标准审计字段。
 - API：`/admin-api/ops/server/*`；权限 `ops:server:list|create|update|delete`。
 - **Out of P1-④**：网站、IP 迁移、网站-服务器关联（→ **P1-⑤**）。
 
@@ -193,6 +202,14 @@
 - 前端：`WebsiteManage.vue`；选择器 `CompanySelect`、`ServerSelect`、`OpsDomainSelect`。
 - 资产总览增加 **网站** 租户计数。
 - **Out of P1-⑤**：IP 地址（`oa_exit_line`）迁表 / 扩字段。
+
+### 3.7 微信小程序（P0 · ADR-110）
+
+- 表 `oa_miniprogram`：**仅微信**；`company_id` **必填**；`realname_id` / `phone_id` / `account_id`（`oa_account`）可选，租户 FK 校验；`name`、`app_id`（租户内唯一）必填；**不存 AppSecret**；`env` / `status` 复用 `dict_website_env` / `dict_website_status`。
+- API：`/admin-api/ops/miniprogram/*`；权限 `ops:miniprogram:list|create|update|delete`（菜单 6472，按钮 6473–6475；6463 下 sort 4）。
+- 前端：`MiniprogramManage.vue`；`CompanySelect`（必填）、`RealNameSelect`、`PhoneSelect`、`AccountSelect`。
+- P0：资产总览 **小程序** 计数；公司 `linked-assets` 小程序分区。
+- **Out**：开放平台同步、AppSecret、穿透 `entryType=miniprogram`。
 
 ---
 

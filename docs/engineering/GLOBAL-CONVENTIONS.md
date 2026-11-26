@@ -51,11 +51,8 @@
   - 直播
   - 音频
 
-账号状态:  # 字典 dict_account_status
-  - 正常
-  - 异常
-  - 封禁
-  - 注销
+账号状态:  # 字典 dict_account_status（ADR-109）
+  - 正常 / 限流 / 冷却 / 已弃用 / 封1天…永封
 ```
 
 **反例（禁止）**：
@@ -95,7 +92,7 @@
 |-----------|------|------|----------|
 | `dict_platform_type` | 平台类型 | 公众号/视频号/抖音/快手/小红书/服务号/企微/个微 | M1/M4/M7 |
 | `dict_account_type` | 账号类型 | OFFICIAL_ACCOUNT(公众号/服务号) / DOUYIN / KUAISHOU / XIAOHONGSHU / WEWORK / WX_PERSONAL / VIDEO_ACCOUNT | M4 |
-| `dict_account_status` | 账号状态 | 正常 / 异常 / 封禁 / 注销 | M1/M4 |
+| `dict_account_status` | 账号状态 | 正常 / 限流 / 冷却 / 已弃用 / 封禁档位（ADR-109） | M1/M4 |
 | `dict_account_role` | 账号角色 | 主号(PRIMARY) / 副号(SECONDARY) / 备用号(BACKUP) | M1 |
 | `dict_ip_group_type` | IP 组类型 | 大组(BIG) / 小组(SMALL) | M1 |
 | `dict_ip_group_status` | IP 组状态 | 启用 / 停用 | M1 |
@@ -488,13 +485,15 @@ VALUES
 ('dict_account_type', '企微号', 'WEWORK_ACCOUNT', 6, 0),
 ('dict_account_type', '个微号', 'WX_PERSONAL_ACCOUNT', 7, 0);
 
--- 账号状态
+-- 账号状态（ADR-109；见 patch-dict-account-status-shenyu-system.sql）
 INSERT INTO sys_dict_data (dict_type, dict_label, dict_value, sort, status)
 VALUES
 ('dict_account_status', '正常', 'NORMAL', 1, 0),
-('dict_account_status', '异常', 'ABNORMAL', 2, 0),
-('dict_account_status', '封禁', 'BANNED', 3, 0),
-('dict_account_status', '注销', 'CANCELLED', 4, 0);
+('dict_account_status', '限流', 'RATE_LIMIT', 2, 0),
+('dict_account_status', '冷却', 'COOLING', 3, 0),
+('dict_account_status', '已弃用', 'DEPRECATED', 4, 0),
+('dict_account_status', '封1天', 'BAN_1D', 5, 0),
+('dict_account_status', '永封', 'BAN_FOREVER', 11, 0);
 
 -- 内容类型
 INSERT INTO sys_dict_data (dict_type, dict_label, dict_value, sort, status)

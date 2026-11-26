@@ -1,7 +1,7 @@
 # sync-local-db-s20.ps1 — 本地 MySQL 同步 S-20 / ADR-074~076 数据变更
 #
 # 用途: 无法连 Beta 测试库时，在 localhost 补齐今日功能相关的结构+字典+验证 seed。
-# 前提: MySQL localhost:3306 root/root；库 shenyu-ops、shenyu-sys 已存在。
+# 前提: MySQL localhost:3306 root/root；库 shenyu-ops、shenyu-system 已存在。
 #
 # 用法（仓库根目录）:
 #   .\scripts\sync-local-db-s20.ps1
@@ -48,7 +48,7 @@ SELECT version, success FROM flyway_schema_history WHERE version IN ('192','193'
 SELECT id, group_name, leader_user_id FROM oa_ip_group WHERE id=92002;
 "@
 
-& $mysql --host=127.0.0.1 --port=3306 -uroot --default-character-set=utf8mb4 shenyu-sys -e @"
+& $mysql --host=127.0.0.1 --port=3306 -uroot --default-character-set=utf8mb4 shenyu-system -e @"
 SELECT value, label FROM system_dict_data
  WHERE dict_type='dict_marketing_plan_type' AND deleted=0 ORDER BY sort;
 "@

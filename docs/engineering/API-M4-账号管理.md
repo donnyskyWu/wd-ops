@@ -180,6 +180,38 @@
 
 **列表筛选**：`GET .../phone/list?phoneType=`
 
+### 3.3 GET `/admin-api/ops/phone/{id}/linked-assets`（ADR-098 主数据反向 Tab · 手机）
+
+**请求参数**：
+
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| platformType | String | ❌ | 仅筛平台账号子集，`dict_platform_type` |
+
+**响应**：`phoneNumberMasked`、`totalCount`、分类计数；`platformAccounts`（结构同 sim-card `linked-accounts`）、`personalWechats`、`weworkEmployees`、`simCards`、`devices`（只读摘要字段）。
+
+**业务**：租户内 `phone_id` 关联个微/企微员工/手机卡/设备；平台账号另按 `phone_number_hash` 兼容历史绑定。
+
+**错误**：跨租户访问 → `1504`（`TENANT_FORBIDDEN`）。
+
+### 3.4 GET `/admin-api/ops/company/{id}/linked-assets`（ADR-098 主数据反向 Tab · 公司）
+
+**权限**：`ops:company:list`
+
+**请求参数**：可选 `platformType`（筛平台账号）。
+
+**响应**：`companyName`、`totalCount`；`platformAccounts`、`personalWechats`、`weworkEmployees`、`devices`、`websites`（仅 DO 含 `company_id` 的实体；`oa_ops_domain` 无公司 FK 不返回）。
+
+### 3.5 GET `/admin-api/ops/realname/{id}/linked-assets`（ADR-098 主数据反向 Tab · 实名人）
+
+**权限**：`ops:realname:list`
+
+**请求参数**：可选 `platformType`。
+
+**响应**：`realName`、`totalCount`；`platformAccounts`、`personalWechats`、`weworkEmployees`、`phones`（`oa_phone.realname_id`）。
+
+**错误**：跨租户 → `1504`。
+
 ---
 
 ## 4. 手机卡管理 API
@@ -506,7 +538,7 @@
 
 ### 6.2 GET `/admin-api/ops/internal/personal-account/{id}`
 
-**响应**（奥创接口脱敏）：
+**响应**（业务字段；`apiUrl` 等奥创字段可仍脱敏返回，**个人账号页不消费**）：
 
 ```json
 {
@@ -515,10 +547,10 @@
   "wechatId": "zhangsan_wx",
   "contactPhone": "13800001111",
   "phoneId": 1,
-  "apiUrl": "****",
-  "appId": "****",
-  "appSecret": "****",
-  "token": "****"
+  "ipGroupId": 10,
+  "friendCount": 1280,
+  "accountSituation": "NORMAL",
+  "status": "ENABLED"
 }
 ```
 
@@ -532,6 +564,8 @@
   "wechatId": "zhangsan_wx",
   "contactPhone": "13800001111",
   "phoneId": null,
+  "friendCount": null,
+  "accountSituation": null,
   "status": "ENABLED"
 }
 ```
@@ -543,25 +577,13 @@
 
 同 create + `id`；`contactPhone` 可更新。
 
-### 6.3 POST `/admin-api/ops/internal/personal-account/api-config`
+### 6.3 ~~POST `.../api-config`~~（已下线 HTTP）
 
-**请求体**：
-
-```json
-{
-  "id": 1,
-  "apiUrl": "https://api.aocang.com",
-  "appId": "...",
-  "appSecret": "...",
-  "token": "..."
-}
-```
-
-**业务**：仅系统管理员可编辑；其他角色只读。
+奥创凭证写入 **不再** 经个人账号路由暴露；`PersonalWechatAccountService#configureApi` 保留 `@Deprecated` 供存量兼容。新集成走 M10/M8 采集配置。
 
 ### 6.4 GET `/admin-api/ops/internal/wework/list`
 
-企微**应用配置** CRUD：`/create` · `/update` · `/delete` · `/get`（Secret 脱敏展示）。
+企微**应用配置** CRUD（**个人账号页不调用**；M8 `WeworkAppConfigPanel` / 采集任务仍可用）：`/create` · `/update` · `/delete` · `/get`（Secret 脱敏）。
 
 ### 6.5 企微员工账号 API（S-08b）
 

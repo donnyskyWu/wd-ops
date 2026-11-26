@@ -2,7 +2,7 @@
 -- 本地库数据/结构同步 — S-20 matchScheme + ADR-074/075 工作任务增量
 -- 目标: localhost MySQL root/root
 --   shenyu-ops  — Flyway V192~V195 结构（幂等）
---   shenyu-sys  — V193 营销计划字典（本地 system 库；非 shenyu-system）
+--   shenyu-system  — V193 营销计划字典（本地 Football system 库）
 -- 用法（必须 utf8mb4 文件重定向；禁止 PowerShell Get-Content | mysql，会把中文写成字面 '?'）:
 --   mysql --default-character-set=utf8mb4 -uroot -proot < scripts/integration-config/local-sync-s20-data.sql
 --   或: .\scripts\sync-local-db-s20.ps1
@@ -87,8 +87,8 @@ SET @sql := IF(@has_match_scheme = 0,
     'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
--- ----- shenyu-sys: V193 ADR-074 dict_marketing_plan_type (本地 system 库) -----
-USE `shenyu-sys`;
+-- ----- shenyu-system: V193 ADR-074 dict_marketing_plan_type (本地 Football system 库) -----
+USE `shenyu-system`;
 
 UPDATE system_dict_data
 SET deleted = b'1', updater = 'local-sync-s20', update_time = NOW()
@@ -138,18 +138,18 @@ USE `shenyu-ops`;
 
 UPDATE oa_ip_group
 SET leader_user_id = (
-    SELECT id FROM `shenyu-sys`.system_users WHERE username = 'admin' AND deleted = 0 LIMIT 1
+    SELECT id FROM `shenyu-system`.system_users WHERE username = 'admin' AND deleted = 0 LIMIT 1
 ),
     updater = 'local-sync-s20',
     update_time = NOW()
 WHERE id = 92002
   AND tenant_id = 1
   AND deleted = 0
-  AND EXISTS (SELECT 1 FROM `shenyu-sys`.system_users WHERE username = 'admin' AND deleted = 0);
+  AND EXISTS (SELECT 1 FROM `shenyu-system`.system_users WHERE username = 'admin' AND deleted = 0);
 
 INSERT INTO oa_ip_group_member (tenant_id, ip_group_id, user_id, position, is_leader, creator, updater, deleted)
 SELECT 1, 92002, u.id, 'leader', 1, 'local-sync-s20', 'local-sync-s20', 0
-FROM `shenyu-sys`.system_users u
+FROM `shenyu-system`.system_users u
 WHERE u.username = 'admin' AND u.deleted = 0
   AND NOT EXISTS (
     SELECT 1 FROM oa_ip_group_member m

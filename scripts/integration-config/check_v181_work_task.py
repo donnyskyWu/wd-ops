@@ -47,7 +47,7 @@ def main() -> int:
     cfg = load_env()
     if args.target == "local":
         host, port, user, password = "127.0.0.1", "3306", "root", "root"
-        ops_db, sys_db = "shenyu-ops", "shenyu-sys"
+        ops_db, sys_db = "shenyu-ops", "shenyu-system"
         sys_user, sys_pwd = user, password
     else:
         host = cfg.get("OPS_TEST_DB_HOST", "110.42.49.224")

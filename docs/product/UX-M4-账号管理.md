@@ -298,15 +298,18 @@ Tab：**个微** | **企微** · 布局 A/B/C 标准 OPS 页。
 
 **行操作**：编辑弹窗 · 停用（confirm）
 
-**弹窗字段**：F-NAME · F-WECHAT-ID · F-CONTACT-PHONE（ADR-010 明文存储策略）· F-STATUS
-
-**详情只读区（奥创）**：api_url / app_id / app_secret / token — 全部 `****` 脱敏展示；配置写入 `POST .../api-config`
+**弹窗字段**：F-NAME · F-WECHAT-ID · F-CONTACT-PHONE（ADR-010）· F-IP-GROUP（可选）· F-STATUS  
+（无奥创接口只读区、无「奥创配置」行操作）
 
 ### 8.3 企微 Tab（目标）
 
-**应用配置** `oa_wework_account`：名称 · corpId · agentId · secret（脱敏）
+**布局**：与个微一致 — 筛选 · 表格 · 分页 ·「新增企微账号」弹窗 CRUD（`oa_wework_employee`）
 
-**员工子表** `oa_wework_employee`：昵称 · 企微 ID · 手机 · 部门 · 岗位 · 状态 · [新增员工] dialog CRUD
+**筛选**：昵称 · 企微 ID · IP 组 · 状态
+
+**表格列**：昵称 · 企微 ID · IP 组 · 手机 · 部门 · 岗位 · 状态 · 创建时间
+
+> 企微应用凭证（`oa_wework_account`）不在此 Tab；见 M8 `WeworkAppConfigPanel`。
 
 ### 8.4 空 / 错 / 边缘
 

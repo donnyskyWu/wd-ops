@@ -1,7 +1,7 @@
 -- Local fix ONLY — minimal work-task menu/dict patch when 02 is too heavy.
--- Target DB: shenyu-sys (local dev per football-integration-overlay.yml).
+-- Target DB: shenyu-system (local dev per football-integration-overlay.yml).
 -- Schema SSOT: Beta test shenyu-system @ 110.42.49.224 (system_menu.user_type, system_dict_data.value).
--- Prefer: mysql ... shenyu-sys < docs/deploy/ops-greenfield-production/sql/02-shenyu-system-menus.sql
+-- Prefer: mysql ... shenyu-system < docs/deploy/ops-greenfield-production/sql/02-shenyu-system-menus.sql
 SET NAMES utf8mb4;
 
 -- 6100 运营数据 (root)
